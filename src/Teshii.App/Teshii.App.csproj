@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Teshii.Studio</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Teshii.Core\Teshii.Core.csproj" />
+    <ProjectReference Include="..\Teshii.Infrastructure\Teshii.Infrastructure.csproj" />
+    <ProjectReference Include="..\Teshii.Shell.StartMenu\Teshii.Shell.StartMenu.csproj" />
+  </ItemGroup>
+</Project>

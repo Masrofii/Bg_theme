@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Teshii.App/Teshii.App.csproj" />
+    <Project Path="src/Teshii.Core/Teshii.Core.csproj" />
+    <Project Path="src/Teshii.Infrastructure/Teshii.Infrastructure.csproj" />
+    <Project Path="src/Teshii.Shell.StartMenu/Teshii.Shell.StartMenu.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Teshii.Tests/Teshii.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -12,6 +12,9 @@ $SettingsF = Join-Path $Root 'settings.json'
 $PinnedF = Join-Path $Root 'pinned.json'
 $LogF = Join-Path $Root 'start.log'
 
+$StorageLib = Join-Path $Root 'Teshii.Storage.ps1'
+if (Test-Path -LiteralPath $StorageLib) { . $StorageLib }
+
 function Write-StartLog([string]$Text) {
     try { Add-Content -LiteralPath $LogF -Value ("[{0}] {1}" -f (Get-Date -Format 's'), $Text) } catch { }
 }
@@ -125,8 +128,11 @@ function Get-DefaultPinned {
     $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $studio = Join-Path $Root 'Teshii Studio.ps1'
     $setup = Join-Path $Root 'setup.bat'
-    $rain = Join-Path $env:ProgramFiles 'Rainmeter\Rainmeter.exe'
-    $lively = Join-Path $env:LOCALAPPDATA 'Programs\Lively Wallpaper\Lively.exe'
+    $rainInfo = if (Get-Command Get-RainmeterInstall -ErrorAction SilentlyContinue) { Get-RainmeterInstall } else { $null }
+    $rain = if ($rainInfo -and $rainInfo.Found) { [string]$rainInfo.Exe } else { Join-Path $env:ProgramFiles 'Rainmeter\Rainmeter.exe' }
+    $livelyInfo = if (Get-Command Get-LivelyInstall -ErrorAction SilentlyContinue) { Get-LivelyInstall } else { $null }
+    $lively = if ($livelyInfo -and $livelyInfo.Found) { [string]$livelyInfo.LaunchTarget } else { Join-Path $env:LOCALAPPDATA 'Programs\Lively Wallpaper\Lively.exe' }
+    $livelyKind = if ($livelyInfo -and $livelyInfo.Found -and $livelyInfo.Kind -eq 'store') { 'uri' } else { 'path' }
     $edge = @(
         (Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'),
         (Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe'),
@@ -142,7 +148,7 @@ function Get-DefaultPinned {
         [ordered]@{ name = 'Teshii Studio'; target = $ps; args = ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $studio + '"'); kind = 'path'; icon = (Join-Path $Root 'TeshiiSetup.ico') },
         [ordered]@{ name = 'Teshii Setup'; target = $setup; args = ''; kind = 'path'; icon = (Join-Path $Root 'TeshiiSetup.ico') },
         [ordered]@{ name = 'Rainmeter'; target = $rain; args = ''; kind = 'path'; icon = '' },
-        [ordered]@{ name = 'Lively'; target = $lively; args = ''; kind = 'path'; icon = '' },
+        [ordered]@{ name = 'Lively'; target = $lively; args = ''; kind = $livelyKind; icon = '' },
         [ordered]@{ name = 'Settings'; target = 'ms-settings:'; args = ''; kind = 'uri'; icon = '' },
         [ordered]@{ name = 'Explorer'; target = 'explorer.exe'; args = ''; kind = 'path'; icon = '' },
         [ordered]@{ name = 'Browser'; target = $(if ($edge) { $edge } else { 'https://www.google.com' }); args = ''; kind = $(if ($edge) { 'path' } else { 'uri' }); icon = '' },
@@ -233,7 +239,7 @@ function Start-Entry($Entry) {
         }
         $target = [string]$Entry.target
         if (-not $target -and $Entry.Target) { $target = [string]$Entry.Target }
-        $args = [string]$Entry.args
+        $argLine = [string]$Entry.args
 
         if ($kind -eq 'aumid') {
             Start-Process ("shell:AppsFolder\" + $target)
@@ -242,7 +248,7 @@ function Start-Entry($Entry) {
         } elseif ($kind -eq 'lnk') {
             Start-Process -FilePath $target
         } else {
-            if ($args) { Start-Process -FilePath $target -ArgumentList $args }
+            if ($argLine) { Start-Process -FilePath $target -ArgumentList $argLine }
             else { Start-Process -FilePath $target }
         }
         Write-StartLog "launch $target"

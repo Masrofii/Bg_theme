@@ -29,7 +29,11 @@ if (Get-Module -ListAvailable Pester | Where-Object { $_.Version -ge [version]'3
     $testScripts = @(
         (Join-Path $here 'Storage.Tests.ps1')
     )
-    if (-not $SkipVideo) { $testScripts += (Join-Path $here 'VideoBuilder.Tests.ps1') }
+    if (-not $SkipVideo) {
+        $testScripts += (Join-Path $here 'VideoBuilder.Tests.ps1')
+        $testScripts += (Join-Path $here 'MediaMatrix.Tests.ps1')
+        $testScripts += (Join-Path $here 'CarBuilder.Tests.ps1')
+    }
 
     $result = Invoke-Pester -Script $testScripts -PassThru
     if ($result.FailedCount -gt 0) { $failed += $result.FailedCount }

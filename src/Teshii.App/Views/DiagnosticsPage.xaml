@@ -1,0 +1,53 @@
+<UserControl x:Class="Teshii.App.Views.DiagnosticsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <Border Style="{StaticResource CardStyle}">
+            <StackPanel>
+                <TextBlock Text="ENVIRONMENT INVENTORY" Style="{StaticResource SectionLabelStyle}" />
+                <TextBlock Text="Collected from the operating system, standard folders, PATH and documented registry values. Nothing is uploaded."
+                           FontSize="12"
+                           Foreground="{DynamicResource TeshiiMutedBrush}"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,14" />
+                <StackPanel x:Name="ReportPanel" />
+                <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                    <Button Content="Refresh"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Click="Refresh_Click" />
+                    <Button Content="Copy report"
+                            Style="{StaticResource GhostButtonStyle}"
+                            Margin="10,0,0,0"
+                            Click="Copy_Click" />
+                    <Button Content="Open data folder"
+                            Style="{StaticResource GhostButtonStyle}"
+                            Margin="10,0,0,0"
+                            Click="OpenData_Click" />
+                    <Button Content="Open logs"
+                            Style="{StaticResource GhostButtonStyle}"
+                            Margin="10,0,0,0"
+                            Click="OpenLogs_Click" />
+                    <Button Content="Open legacy folder"
+                            Style="{StaticResource GhostButtonStyle}"
+                            Margin="10,0,0,0"
+                            Click="OpenLegacy_Click" />
+                </StackPanel>
+                <TextBlock x:Name="StatusText"
+                           Text=""
+                           FontSize="11.5"
+                           TextWrapping="Wrap"
+                           Margin="0,12,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource CardStyle}" Margin="0,18,0,0">
+            <StackPanel>
+                <TextBlock Text="HONEST LIMITS" Style="{StaticResource SectionLabelStyle}" />
+                <TextBlock Text="This native shell currently covers application discovery, launching, the Start menu and the shared theme engine. Wallpaper, widget, cursor and crosshair operations still run in the PowerShell studio until each is migrated and parity-tested. Lively and Rainmeter checks only look in standard locations; a custom install is reported as not detected, not as missing."
+                           FontSize="11.5"
+                           Foreground="{DynamicResource TeshiiMutedBrush}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

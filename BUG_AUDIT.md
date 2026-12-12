@@ -1,12 +1,42 @@
 # BUG_AUDIT
 
-Audit date: 2026-12-12  
-Baseline: `7ae2c46`  
-Scope: Milestone 1 (stability, data safety, media, archive/import, dependency handling, tests).
+Audit date: 2026-12-13  
+Baseline: `6859e82` plus the native shell slice and stability fixes  
+Scope: Milestone 1 stability, the native C# shell preview, and the PowerShell regression suite.
 
 Each entry is based on the checked-out code, not on an old report. "Before" references are from `git show 7ae2c46:<file>`.
 
-## Fixed in this pass
+## Fixed in the native shell / latest pass
+
+### BUG-014 — Safe ZIP extraction disposed the wrong object
+
+**Severity:** P0 (all widget/archive extraction failed)  
+**Evidence:** `Teshii.Storage.ps1` line 466 disposed `$input`, the PowerShell automatic enumerator, instead of `$sourceStream`. Five Pester tests failed with `[System.Object[]] does not contain a method named 'Dispose'`.  
+**Fix:** dispose `$sourceStream` in the per-entry `finally`.  
+**Regression:** full 48-test suite passes, including archive extraction, transactional replacement, widget import and trust review.
+
+### BUG-015 — Start menu Refresh reused a stale catalog
+
+**Severity:** P2 (misleading refresh action)  
+**Evidence:** the Studio's Overview refresh called the cached catalog without invalidating it; a recently installed app could remain invisible for the two-minute cache window.  
+**Fix:** explicit refresh invalidates `CachingAppCatalog` before loading; the Start menu footer also has a real Refresh action that reloads while the menu is open.  
+**Regression:** cache invalidation test; refresh handler exercised by build/smoke tests.
+
+### BUG-016 — Theme accent text failed contrast validation
+
+**Severity:** P2 (readability/accessibility)  
+**Evidence:** the crimson theme paired `#FFFFFF` text with a bright red accent; the WCAG contrast test calculated less than 4.5:1.  
+**Fix:** accent text changed to the near-black ink token; all 15 themes now pass text/background and accent/accent-text contrast checks.  
+**Regression:** `ThemeRegistryTests.Every_theme_has_valid_tokens_and_contrast`.
+
+### BUG-017 — Native windows kept default white scrollbars and an unthemed title bar
+
+**Severity:** P2 (visual inconsistency)  
+**Evidence:** first real Start-menu render showed the default WPF white scrollbar; the Studio frame was light against the black shell.  
+**Fix:** shared themed scrollbar dictionary merged by both windows; DWM dark title bar on Windows 10 and caption/text/border colours on Windows 11 22000+. Failures are non-fatal.  
+**Evidence:** re-rendered Start menu uses the muted thumb; Studio screenshot shows a dark frame on Windows 10.
+
+## Fixed in the 2026-12-12 stability pass
 
 ### BUG-001 — Settings and runtime state were written non-atomically
 
@@ -122,13 +152,17 @@ Converted settings, widgets, widget packs, crosshair, custom cursor, notes, Rain
 | OPEN-001 | P0 | Real Lively live apply/restore was not re-run in this slice; only `-NoApply` media builds and `setwp` exit handling are verified. | `[TODO]` controlled live test |
 | OPEN-002 | P1 | FFmpeg progress is not parsed and there is no per-job cancel action. | `[TODO]` |
 | OPEN-003 | P1 | Failed apply has no rollback to the previous wallpaper; it only avoids overwriting `last-applied.json` and reports failure. | `[TODO]` |
-| OPEN-004 | P1 | PSScriptAnalyzer unavailable; AST parse is the only static check. | `[BLOCKED]` |
+| OPEN-004 | P1 | PSScriptAnalyzer static check. | `[DONE]` 1.25.0 run: 0 errors, 336 warnings; warning debt remains. |
 | OPEN-005 | P1 | Crosshair overlay monitor/DPI handling is still primary-monitor oriented. | `[TODO]` |
 | OPEN-006 | P1 | Rainmeter/TranslucentTB writes are not journaled for conflict-aware restore. | `[TODO]` |
 | OPEN-007 | P1 | No installer artifact (`iscc` missing) and no release/signing pipeline. | `[BLOCKED]` |
 | OPEN-008 | P2 | Monolithic Studio script and mixed Teshii/Mavuika naming remain. | `[TODO]` |
 | OPEN-009 | P2 | No SQLite library, provider adapters, queue, profiles, or full startup recovery UI. | `[TODO]` |
 | OPEN-010 | P1 | Setup clean-install/upgrade/uninstall was not executed; only the copied-file list was corrected. | `[BLOCKED]` |
+| OPEN-011 | P0 (native shell) | Start menu is owned by `Teshii.Studio.exe`; closing Studio ends the shell component. No shell-host process or tray lifecycle. | `[TODO]` |
+| OPEN-012 | P1 (native shell) | No taskbar, dock, status bar, running-window watcher, AppBar reservation journal, monitor placement, theme editor/store, package format or recovery UI. | `[TODO]` |
+| OPEN-013 | P2 (native shell) | Packaged-app activation is implemented through `explorer.exe shell:AppsFolder\<AUMID>` but was not launched end-to-end in automation. | `[TODO]` verify |
+| OPEN-014 | P1 (native shell) | Native preview is framework-dependent, not installed by Setup, unsigned, has no CI and no clean-VM matrix. | `[TODO]/[BLOCKED]` |
 
 ## Audit commands
 
@@ -136,7 +170,9 @@ Converted settings, widgets, widget packs, crosshair, custom cursor, notes, Rain
 git show 7ae2c46:Build-VideoWallpaper.ps1 | Select-String 'Copy-Item|setwp|ss 1|last-applied'
 git show '7ae2c46:Teshii Studio.ps1' | Select-String 'Set-Content|Stop-Process -Force|Receive-Job'
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Run-Tests.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File '.\Teshii Studio.ps1' -Test
+dotnet build Teshii.slnx -v minimal
+dotnet test tests\Teshii.Tests\Teshii.Tests.csproj -v minimal
+Invoke-ScriptAnalyzer -Path . -Recurse -Severity Error,Warning
 ```
 
-The parser check and test suite results are recorded in `TEST_REPORT.md`.
+The parser check, Pester suite, .NET tests, analyzer run and smoke evidence are recorded in `TEST_REPORT.md`. The native shell's supported/unsupported matrix is in `COMPATIBILITY.md`.

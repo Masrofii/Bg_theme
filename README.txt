@@ -44,6 +44,23 @@ SETUP / INSTALL
   Teshii Studio and Teshii Setup.
 
 
+NATIVE SHELL PREVIEW (developers, not installed by Setup)
+  The repository also builds a native C# WPF/.NET 10 shell:
+      dotnet build Teshii.slnx
+      .\src\Teshii.App\bin\Debug\net10.0-windows\Teshii.Studio.exe
+
+  It currently provides a real Start menu (installed shortcuts plus packaged
+  apps), search and keyboard launch, 15 shared themes, Start-menu layout and
+  global-hotkey settings, an environment Diagnostics page, and atomic settings
+  recovery. It does not replace Explorer or the PowerShell studio.
+
+  Setup.ps1 does not install this preview. The Start menu runs inside Studio,
+  so closing Studio closes the menu. Taskbar, dock, theme editor/store and a
+  shell recovery page are not implemented yet. Requires the .NET Desktop
+  Runtime 10. See COMPATIBILITY.md and SHELL_ARCHITECTURE.md for the verified
+  matrix and known limits.
+
+
 OPEN THE MANAGER
   Start menu  : search "Teshii Studio"
   Desktop     : Teshii Studio shortcut (desktop icons are currently hidden)

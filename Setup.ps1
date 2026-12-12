@@ -33,6 +33,9 @@ $IconDest = Join-Path $DestRoot 'TeshiiSetup.ico'
 $LangFile = Join-Path $env:LOCALAPPDATA 'Teshii\setup-language.txt'
 $LogFile = Join-Path $env:LOCALAPPDATA 'Teshii\setup.log'
 
+$StorageLib = Join-Path $SetupDir 'Teshii.Storage.ps1'
+if (Test-Path -LiteralPath $StorageLib) { . $StorageLib }
+
 function Get-RainmeterPath {
     $candidates = New-Object System.Collections.ArrayList
     [void]$candidates.Add((Join-Path $env:ProgramFiles 'Rainmeter\Rainmeter.exe'))
@@ -588,6 +591,9 @@ function Test-AppInstalled([string]$Key) {
             return $false
         }
         'Lively' {
+            if (Get-Command Get-LivelyInstall -ErrorAction SilentlyContinue) {
+                return [bool](Get-LivelyInstall).Found
+            }
             return (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs\Lively Wallpaper\Lively.exe'))
         }
         'Taskbar' {

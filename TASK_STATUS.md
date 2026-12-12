@@ -1,150 +1,111 @@
 # TASK_STATUS
 
-Last updated: 2026-12-12  
-Baseline commit: `7ae2c46` (`main`)  
-Repository: `C:\Users\Administrator\Documents\Teshii`  
-Working state: milestone-1 changes are local; nothing was pushed, tagged, or published.
+Last updated: 2026-12-13  
+Baseline commit: `6859e82` (`main`)  
+Repository: current checkout of `origin/main`  
+Working state: the native shell slice, the stability fixes, and the documentation in this pass are the current `main` work; the authorized push is the final step of this pass. No tag or release was created. See `git log` and the remote for the exact pushed state.
 
 ## Snapshot
 
-This pass focused on the Milestone 1 stability gate: persistence safety, video import/encode/apply correctness, archive import safety, dependency discovery, single-instance behavior, asynchronous widget download, and reproducible tests.
+The PowerShell/WPF studio remains the shipping compatibility layer for wallpapers, widgets, cursors, crosshair and Rainmeter integration. A native C# WPF/.NET 10 shell now exists beside it and covers the first desktop-customization slice:
 
-The existing PowerShell/WPF studio remains the shipping frontend. A C# WPF/.NET 10 rewrite was not started because no .NET SDK is installed; the host only has runtimes (`Microsoft.WindowsDesktop.App 10.0.8`). The migration decision and stages are documented in `ARCHITECTURE.md`.
+- a real Start menu backed by installed Windows applications;
+- a shared declarative theme engine (15 built-in themes);
+- atomic, recoverable settings shared by both windows;
+- a Studio shell with Overview, Start Menu, Appearance and Diagnostics pages;
+- global Start-menu hotkey registration with real conflict reporting;
+- real application launching, including packaged apps via AUMID.
 
-### Verified environment
+What it is not yet: a replacement shell host. The Start menu window currently lives in the Studio process, and there is no taskbar, dock, theme editor, theme package store, recovery UI, or monitor-aware shell placement. Those gaps are listed explicitly below and are not presented as done.
+
+## Verified environment
 
 | Item | Value |
 |---|---|
-| OS | Windows 10 Pro 10.0.19045 (build 19045) |
+| OS | Windows 10 Pro 22H2, 10.0.19045, x64 |
 | PowerShell | 5.1.19041.6456 |
 | Pester | 3.4.0 |
-| FFmpeg / FFprobe | Present (WinGet yt-dlp FFmpeg build, `ffmpeg-N-120858-gae448e00af-win64-gpl`) |
-| Lively | Standalone 2.2.1.0 detected dynamically |
+| .NET SDK | 10.0.405 |
+| .NET Desktop runtime | 10.0.8 |
+| PSScriptAnalyzer | 1.25.0 |
+| FFmpeg / FFprobe | Present (WinGet yt-dlp FFmpeg build) |
+| Lively | Standalone 2.2.1.0, detected dynamically |
 | Rainmeter | Installed at `C:\Program Files\Rainmeter\Rainmeter.exe` |
-| TranslucentTB | Store package `28017CharlesMilette.TranslucentTB` detected dynamically |
-| .NET SDK | Not installed (only .NET runtimes, including Desktop 10.0.8) |
-| PSScriptAnalyzer | Not installed |
+| TranslucentTB | Store package `28017CharlesMilette.TranslucentTB`, detected dynamically |
 | Inno Setup (`iscc`) | Not installed |
 
-## Milestone 1 status by task ID
+## Native shell slice
 
-Status labels: `[DONE]`, `[IN PROGRESS]`, `[BLOCKED]`, `[TODO]`, `[NOT APPLICABLE]`.
+### Delivered
 
-### A. Baseline and P0 fixes
-
-| ID | Status | Evidence / remaining work |
+| Area | Status | Evidence / limits |
 |---|---|---|
-| A01 | `[DONE]` | `BUG_AUDIT.md` inventories entry points, scripts, assets, dependencies, and data paths. |
-| A02 | `[DONE]` | Environment recorded above; baseline commands and results in `TEST_REPORT.md`. |
-| A03 | `[BLOCKED]` | PSScriptAnalyzer is unavailable. PowerShell AST parsing of all 12 scripts passes (`tests/Run-Tests.ps1`). Install PSScriptAnalyzer to complete analyzer coverage. |
-| A04 | `[IN PROGRESS]` | Hardcoded Lively/Rainmeter/TranslucentTB paths replaced with structured discovery; direct JSON writes replaced; empty critical catches addressed. Monolith size, mixed Teshii/Mavuika naming, and full async audit remain. |
-| A05 | `[IN PROGRESS]` | Personal runtime files untracked with local copies preserved (`git rm --cached`); `.gitignore` extended. Remaining absolute-path audit is not exhaustive. |
-| A06 | `[IN PROGRESS]` | Widget ZIP download moved to a background job; media builds already use jobs; job polling has a 45-minute timeout. Some startup dependency checks and palette extraction still run synchronously. |
-| A07 | `[IN PROGRESS]` | Critical settings/import/save paths now report failures and recover corrupt JSON. Remaining catches are UI value coercion, cleanup, or best-effort lookups; full inventory not finished. |
-| A08 | `[TODO]` | Process calls use argument arrays in the rewritten video builder. Unicode/long-path/user-name matrix has not been tested. |
-| A09 | `[IN PROGRESS]` | Single-instance mutex and second-instance window activation added. Owned jobs and widget downloads are stopped on close. TranslucentTB process selection is scoped to the detected install. Full child-process ownership journal is not implemented. |
-| A10 | `[DONE]` | Atomic JSON writes with `.bak`, corrupt-file quarantine, recovery warning, and no-overwrite-of-good-backup logic. Pester coverage in `tests/Storage.Tests.ps1`. |
-| A11 | `[DONE]` | `Build-VideoWallpaper.ps1` rewritten; short/portrait/silent/corrupt fixtures pass; originals are hash-checked unchanged. |
-| A12 | `[IN PROGRESS]` | Widget import/download/load statuses no longer claim success before completion; old-wallpaper restore and Lively launch report failures. Full page-by-page action audit remains. |
-| A13 | `[IN PROGRESS]` | `TASK_STATUS.md`, `BUG_AUDIT.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, and `TEST_REPORT.md` added. README refresh and public-doc privacy pass remain. |
+| Solution skeleton | `[DONE]` | `Teshii.slnx` with `Teshii.Core`, `Teshii.Infrastructure`, `Teshii.Shell.StartMenu`, `Teshii.App` (`Teshii.Studio.exe`), `Teshii.Tests`. |
+| Studio shell | `[DONE]` | Fixed sidebar, independently scrolling page content, themed cards, real environment inventory, legacy-studio launcher, single instance, error log. |
+| Start menu | `[DONE for native slice]` | Real `.lnk`/`.url`/`.appref-ms` discovery plus packaged apps from `Get-StartApps`; search, arrows/Enter/Escape, clock, refresh, real shell icons, themed surface, launch errors, Windows app-list fallback with visible failure. |
+| Application launching | `[DONE]` | Shortcuts via `Process.Start` with `UseShellExecute`; packaged apps via `explorer.exe shell:AppsFolder\<AUMID>`; failures are shown and the menu stays open. |
+| Theme engine | `[DONE for slice]` | One token set drives Studio and Start menu; 15 themes; live apply; atomic save; failed save keeps the previous theme. |
+| Window chrome | `[DONE]` | Dark title bar on Windows 10; caption/text/border colours use DWM attributes on Windows 11 (build 22000+); failures are non-fatal. |
+| Settings | `[DONE]` | Atomic JSON, `.bak`, corrupt-file quarantine, per-path named mutex, range/theme/hotkey normalization. |
+| Hotkey | `[DONE for slice]` | Explicit grammar, `RegisterHotKey`, conflict reporting, safe rollback to the previous shortcut on failure. |
+| Native shell host | `[TODO]` | Start menu is owned by Studio. Closing Studio closes the menu. Requires a separate shell-host process and lifetime/journal work. |
+| Taskbar | `[TODO]` | No code. Taskbar replacement, AppBar reservation, running-window grouping and monitor placement are not started. |
+| Dock | `[TODO]` | No code. No pinned/launcher dock, magnification, autohide or drag/reorder. |
+| Theme editor | `[TODO]` | Themes are fixed definitions. No token editor, preview, import/export or custom accent persistence. |
+| Theme store / `.teshii` packages | `[TODO]` | No package format, signing, review, or installer-free import. |
+| Recovery UI | `[TODO]` | Settings recovery is automatic and reported; there is no shell-state journal or "restore previous desktop" page. |
+| Monitor-aware placement | `[TODO]` | Start menu uses the primary work area only. Multi-monitor and mixed-DPI are unverified. |
+| Shell performance | `[IN PROGRESS]` | Catalog scan is asynchronous with a two-minute cache and explicit refresh; no process/window watchers yet because taskbar/dock do not exist. |
 
-### B. Architecture and foundation
+### Evidence
 
-| ID | Status | Evidence / remaining work |
+| Check | Result |
+|---|---|
+| `dotnet build Teshii.slnx` | Build succeeded, 0 warnings, 0 errors. |
+| `dotnet test` | 29 passed, 0 failed. |
+| Studio `--smoke-test` | Exit code 0; window created and closed cleanly. |
+| Start menu window | Enumerated as a visible top-level window titled `TESHIISAN Start`. |
+| Start menu render | Real offscreen render at 760×800 with 311 discovered applications and real shell icons. |
+| PowerShell Pester suite | 48 passed, 0 failed; 14 scripts parsed. |
+| PSScriptAnalyzer | 0 errors, 336 warnings (89 empty catch, 69 ShouldProcess, 65 Write-Host, 113 other). |
+| Parser/regression bug | `$input.Dispose()` typo in `Expand-ZipSafe` was caught by the suite and fixed to dispose the actual source stream. |
+
+Exact commands and outputs are in `TEST_REPORT.md`.
+
+## Original stability gate
+
+| Item | Status | Notes |
 |---|---|---|
-| B01 | `[IN PROGRESS]` | Staged PowerShell-to-C# WPF/.NET 10 migration plan in `ARCHITECTURE.md`. Blocked by missing SDK. |
-| B02 | `[IN PROGRESS]` | UI-free `Teshii.Storage.ps1` extracted for persistence, archive validation, and dependency discovery. The WPF shell remains monolithic. |
-| B03 | `[TODO]` | Provider/engine/download/probe interfaces are not yet formalized. |
-| B04 | `[IN PROGRESS]` | Job timeout, stop/remove on close, and job-vs-download lifecycle are handled. Cancellation UI and bounded worker queues remain. |
-| B05 | `[TODO]` | Typed domain models are not yet introduced. |
-| B06 | `[IN PROGRESS]` | Kinds/paths centralized in the script; dependency locator centralized in `Teshii.Storage.ps1`. One authoritative settings entry point is still PowerShell functions. |
-| B07 | `[IN PROGRESS]` | `tests/Run-Tests.ps1` is the single test command. No build artifact pipeline yet. |
-| B08 | `[TODO]` | Legacy retirement plan documented; no code retired. |
+| Transactional settings / ZIP | `[DONE]` | Atomic writes, backup, quarantine, ZIP traversal/code blocking, staging, duplicate/size/ratio limits. |
+| Rainmeter/widget trust | `[IN PROGRESS]` | Pack imports are untrusted until reviewed; command-bearing content is blocked/held. Direct Rainmeter skin writes still need a full trust and rollback model. |
+| Lively detection / apply verification / rollback | `[DONE for tested paths]` | Dynamic detection, `setwp` exit check, post-apply confirmation, previous wallpaper restore on failure. Live desktop apply/restore was not repeated in this pass. |
+| FFmpeg progress / cancel / hardware / quality | `[DONE for tested paths]` | Progress JSON, cancel flag with child cleanup, encoder probing/fallback, balanced/high quality presets. Missing-encoder and cancellation tests pass. |
+| Broad media matrix | `[DONE for synthetic fixtures]` | WebM/VP9/Opus, MKV multi-audio, MOV, GIF, VFR, portrait, Unicode/spaced paths, corrupt/absent encoder, cancellation. |
+| UI action audit | `[IN PROGRESS]` | Highest-risk PowerShell paths were fixed. Native shell buttons are wired to real actions; full page-by-page audit of the legacy monolith remains. |
+| Machine-specific path removal | `[DONE for rewritten paths]` | Lively/Rainmeter/TranslucentTB/FFmpeg are discovered at runtime. Absolute paths remain only in documentation/examples. |
+| Mavuika migration | `[IN PROGRESS]` | Legacy `Documents\Mavuika` retained intentionally for user data and Rainmeter skins; migration/aliasing is not complete. |
+| Installer | `[BLOCKED]` | `iscc` is unavailable. Setup.ps1 covers the PowerShell product; it does not install the native shell. |
+| CI / signing / release | `[TODO]` | No workflow, signing certificate, tag or release. Push was explicitly authorized. |
 
-### D. Settings, paths, migration
+## PowerShell product status (unchanged areas)
 
-| ID | Status | Evidence / remaining work |
-|---|---|---|
-| D04 | `[DONE]` | Atomic, validated writes, serialized lock, backup, and corrupt-JSON recovery. Tests: persistence/recovery/backup/no-empty-write. |
-| D06 | `[DONE]` | Video source files are never modified; test compares SHA-256 before/after. |
-| D01, D02, D03, D05, D07, D08 | `[TODO]` | Known-folder layout, migration, SQLite, storage management, and credential storage are not implemented in this slice. |
+The prior milestone-1 fixes remain in place and are covered by the 48-test suite:
 
-### H. Media processing
+- atomic settings/runtime JSON, corrupt-file quarantine and backup recovery;
+- safe widget archive import and background download status;
+- single-instance Studio, owned-job cleanup and 45-minute timeout;
+- media build probe/encode/verify/publish pipeline with dynamic Lively apply confirmation;
+- content-addressed car/Lively scene with honest attribution;
+- scoped TranslucentTB handling and dynamic dependency discovery;
+- cursor/crosshair save recovery.
 
-| ID | Status | Evidence / remaining work |
-|---|---|---|
-| H01 | `[IN PROGRESS]` | FFmpeg/FFprobe resolved dynamically via `Resolve-TeshiiTool`; missing tools fail visibly. Version/codec/hardware capability report is not surfaced yet. |
-| H02 | `[DONE]` | Source probed before conversion, output probed again, H.264/even-dimensions/duration enforced. Corrupt source test leaves no published loop. |
-| H03 | `[IN PROGRESS]` | Local MP4 fixtures verified. WebM/MKV/MOV/GIF inputs are accepted by FFmpeg but not covered by tests. |
-| H04 | `[TODO]` | Resolution/FPS/quality controls are not implemented. |
-| H05 | `[TODO]` | Hardware encoder probing is not implemented. |
-| H06 | `[IN PROGRESS]` | Short (1.4 s), portrait, silent, and corrupt clips tested. Multiple audio tracks/VFR are not tested. |
-| H07 | `[IN PROGRESS]` | Short clips repeat and re-encode; normal clips use crossfade. User-selectable loop modes are not implemented. |
-| H08 | `[IN PROGRESS]` | Argument arrays, bounded log output, temp output, atomic publish, and app-level job timeout. FFmpeg progress/cancel is not implemented. |
-| H09 | `[DONE]` | Thumbnails seek to duration/2 with 0 s fallback; short clips no longer fail at a hardcoded 1 s. |
-| H10 | `[IN PROGRESS]` | Short/portrait/silent/corrupt fixtures pass. Missing-encoder, cancellation, and disk-full cases remain. |
-
-### I. Wallpaper engine
-
-| ID | Status | Evidence / remaining work |
-|---|---|---|
-| I02 | `[DONE]` | Store/standalone Lively detection with package manifest app ID and per-user paths. |
-| I04 | `[IN PROGRESS]` | Apply checks `setwp` exit code, retries once, and writes `last-applied.json` only after success. Real live apply was not re-run in this slice; rollback is not implemented. |
-| I09 | `[IN PROGRESS]` | Missing Lively produces an actionable error after staging; static/photo wallpaper paths remain available. |
-| I01, I03, I05–I08, I10, I11 | `[TODO]` | Engine interface, monitor selection/restore, audio, sleep/wake, and full live matrix remain. |
-
-### R. Security foundations
-
-| ID | Status | Evidence / remaining work |
-|---|---|---|
-| R02 | `[DONE]` | `Expand-ZipSafe` blocks traversal, absolute/drive paths, ADS, reserved names, duplicates, executable/script extensions, entry-count/size/ratio bombs. Tests cover traversal, executable, and entry limits. |
-| R04 | `[IN PROGRESS]` | Executable/script content in widget archives is blocked by default. HTML/web wallpaper isolation is still delegated to the engine and not independently verified. |
-| R05 | `[IN PROGRESS]` | Safe argument arrays in media builders, owned-job timeouts, and scoped TranslucentTB termination. No administrator elevation requirement introduced. |
-| R08 | `[IN PROGRESS]` | Personal runtime configs removed from Git tracking; no secret scan was run. |
-| R10 | `[IN PROGRESS]` | Malicious archive and corrupt media tests pass. Manifest/URL/update checksum tests are not applicable yet because those features do not exist. |
-| R01, R03, R06, R07, R09 | `[TODO]` | Threat model, HTTPS endpoint policy, redacted diagnostics, license inventory, and safe mode remain. |
-
-### S. Testing and release documentation
-
-| ID | Status | Evidence / remaining work |
-|---|---|---|
-| S01 | `[IN PROGRESS]` | 16 Pester tests: storage persistence/recovery, archive validation, dependency detection, video fixtures. Catalog/queue/profile tests wait on those features. |
-| S02 | `[IN PROGRESS]` | Synthetic FFmpeg integration tests pass. No SQLite/HTTP test server. |
-| S03 | `[TODO]` | `-Test` smoke launch passes; page-navigation UI automation is not implemented. |
-| S04 | `[BLOCKED]` | Only one Windows 10 machine is available; mixed-DPI/multi-monitor/Store-Lively/standard-user matrix not run. |
-| S05 | `[TODO]` | No GitHub Actions workflow. |
-| S06 | `[BLOCKED]` | No push/tag/publish without explicit approval and no installer/signing tooling. |
-| S07 | `[TODO]` | README has not been rewritten for this release. |
-| S08 | `[IN PROGRESS]` | Core progress docs and test report added. CONTRIBUTING/SECURITY/PROVIDERS/license inventory/issue templates remain. |
-| S09 | `[IN PROGRESS]` | Commands documented in `TEST_REPORT.md`; installer/bootstrap commands wait on installer work. |
-| S10 | `[TODO]` | Final report not written. |
-
-## Milestone gate
-
-**Milestone 1 gate: not yet claimed.**
-
-Passed in this slice:
-
-- Application parses and the WPF smoke launch exits 0 (`test ok`).
-- Critical settings JSON writes are atomic and recover from corruption.
-- Video builder produces valid H.264 output for short, portrait, and silent fixtures; corrupt input fails without publishing.
-- Widget archives cannot traverse paths or install executables/scripts.
-- Per-user runtime files are no longer tracked; local copies remain.
-- Automated suite: 16 passed, 0 failed.
-
-Still open before claiming the gate:
-
-- Full UI action audit (A12), including every button and stale-state path.
-- Real Lively apply/restore verification on this machine and one clean-install scenario.
-- FFmpeg cancellation/progress and missing-encoder/disk-full tests.
-- PSScriptAnalyzer run (blocked: not installed).
-- Multi-monitor/DPI/manual Windows matrix (blocked by available hardware).
-- Installer artifact (blocked: Inno Setup not installed and no release authorization).
+Known limits carried forward: no live Lively apply was re-run in this pass, no installer artifact, no multi-monitor/DPI/standard-user/clean-install matrix, and no restore journal for Windows appearance.
 
 ## Next concrete work
 
-1. Run a controlled live apply with a small synthetic loop, verify Lively shows the new wallpaper, then restore the previous item and record evidence.
-2. Add cancellation and progress reporting to the media job path; test missing encoder and disk-full behavior with synthetic fixtures.
-3. Audit remaining Studio button handlers for false-success and stale selected state; fix the highest-risk paths.
-4. Add install/repair regression coverage for the copied file list and Drawn-cursor preservation.
-5. Install .NET 10 SDK and PSScriptAnalyzer only when the environment owner approves tool installation; then start the C# shell spike and analyzer pass.
+1. Extract the Start menu into a separate shell-host process so closing Studio does not stop enabled shell components; add a tray/status surface and lifetime journal.
+2. Build a taskbar with real running-window enumeration, activation, AppBar reservation and monitor-aware placement, then a dock that reuses the same window model.
+3. Add a theme editor that edits the existing tokens with live preview and atomic import/export; then define a reviewed `.teshii` package format.
+4. Add a recovery page that journals and restores theme, Start menu, taskbar and dock state.
+5. Migrate wallpapers/widgets/cursors/crosshair services into `Teshii.Core`/`Teshii.Infrastructure` behind parity tests, then retire the corresponding PowerShell paths.
+6. Produce an installer once `iscc` is available; add CI, signing and a clean-VM matrix.

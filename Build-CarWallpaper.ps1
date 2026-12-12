@@ -1,6 +1,8 @@
 param(
     [switch]$ThumbnailOnly,
-    [switch]$NoApply
+    [switch]$NoApply,
+    [string]$LibraryRoot = '',
+    [string]$LogPath = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,7 +23,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $Source 'index.html'))) {
 
 $Library = Join-Path $env:LOCALAPPDATA 'Lively Wallpaper\Library\wallpapers\teshii-night-city-jdm'
 $LastApplied = Join-Path $Root 'last-applied.json'
-$LogFile = Join-Path $Root 'build.log'
+$LogFile = if ($LogPath) { Get-TeshiiFullPath $LogPath } else { Join-Path $Root 'build.log' }
 
 function Write-BuildLog([string]$Text) {
     $line = "$(Get-Date -Format 'HH:mm:ss')  $Text"
@@ -278,37 +280,23 @@ if ($ThumbnailOnly) {
     return
 }
 
-New-Item -ItemType Directory -Force -Path $Library | Out-Null
-Copy-Item -Path (Join-Path $Source '*') -Destination $Library -Recurse -Force
-if (-not (Test-Path -LiteralPath (Join-Path $Library 'index.html'))) {
-    throw 'The night-city scene did not copy correctly (index.html is missing).'
+$lively = Get-LivelyInstall
+if (-not $LibraryRoot -and -not $lively.Found) {
+    throw 'Lively Wallpaper is not installed. Install it or use a photo wallpaper instead.'
 }
+$libraryRoot = if ($LibraryRoot) { Get-TeshiiFullPath $LibraryRoot } else { [string]$lively.LibraryPath }
+if (-not $libraryRoot) {
+    throw 'The Lively wallpaper library could not be detected. Set its WallpaperDir or repair Lively.'
+}
+New-Item -ItemType Directory -Force -Path $libraryRoot | Out-Null
 
-$thumb = Join-Path $Library 'thumbnail.jpg'
-if (-not (Test-Path -LiteralPath $thumb)) {
-    Write-SceneThumbnail $thumb
-}
-if (-not (Test-Path -LiteralPath $thumb) -or (Get-Item -LiteralPath $thumb).Length -lt 1024) {
-    throw 'The scene thumbnail could not be generated.'
-}
-
-$info = [ordered]@{
-    AppVersion = '2.2.1.0'
-    Title      = 'Night City JDM - Rain'
-    Thumbnail  = 'thumbnail.jpg'
-    Preview    = $null
-    Desc       = 'Rainy neon street, idling JDM coupe, procedural rain, wet reflections and synthesized engine ambience.'
-    Author     = 'TeshiiLatte'
-    License    = ''
-    Contact    = ''
-    Type       = 1
-    FileName   = 'index.html'
-    Arguments  = $null
-    IsAbsolutePath = $false
-    Tags       = @('car', 'jdm', 'rain', 'neon', 'night', 'teshii')
-    Version    = 1
-}
-Write-JsonFileAtomic -Path (Join-Path $Library 'LivelyInfo.json') -Data $info -Depth 4
+# Publish into a content-addressed folder. A new build never overwrites the
+# folder Lively is currently playing, and identical builds stay in one place.
+$sourceHash = Get-TeshiiDirectoryHash -Path $Source
+if (-not $sourceHash) { throw 'The night-city scene source could not be hashed.' }
+$Library = Join-Path $libraryRoot ('teshii-night-city-jdm-' + $sourceHash.Substring(0, 10))
+$stamp = [guid]::NewGuid().ToString('N').Substring(0, 10)
+$staging = Join-Path $libraryRoot ".teshii-night-city-jdm-$stamp"
 
 $palette = [ordered]@{
     red   = '34,211,238,255'
@@ -318,50 +306,85 @@ $palette = [ordered]@{
     dot   = '#22D3EE'
     label = 'Night city neon'
 }
-Write-JsonFileAtomic -Path (Join-Path $Library 'palette.json') -Data $palette -Depth 4
+
+try {
+    New-Item -ItemType Directory -Force -Path $staging | Out-Null
+    Copy-Item -Path (Join-Path $Source '*') -Destination $staging -Recurse -Force
+    if (-not (Test-Path -LiteralPath (Join-Path $staging 'index.html'))) {
+        throw 'The night-city scene did not stage correctly (index.html is missing).'
+    }
+
+    $thumb = Join-Path $staging 'thumbnail.jpg'
+    if (-not (Test-Path -LiteralPath $thumb)) {
+        Write-SceneThumbnail $thumb
+    }
+    if (-not (Test-Path -LiteralPath $thumb) -or (Get-Item -LiteralPath $thumb).Length -lt 1024) {
+        throw 'The scene thumbnail could not be generated.'
+    }
+
+    $appVersion = [string]$lively.Version
+    if (-not $appVersion -and $lively.Exe) {
+        try { $appVersion = (Get-Item -LiteralPath $lively.Exe).VersionInfo.FileVersion } catch { }
+    }
+    $info = [ordered]@{}
+    if ($appVersion) { $info.AppVersion = $appVersion }
+    $info.Title = 'Night City JDM - Rain'
+    $info.Thumbnail = 'thumbnail.jpg'
+    $info.Preview = $null
+    $info.Desc = 'Rainy neon street, idling JDM coupe, procedural rain, wet reflections and synthesized engine ambience.'
+    $info.Author = 'Teshii Studio'
+    $info.License = 'Teshii Studio bundled scene'
+    $info.Contact = ''
+    $info.Type = 1
+    $info.FileName = 'index.html'
+    $info.Arguments = $null
+    $info.IsAbsolutePath = $false
+    $info.Tags = @('car', 'jdm', 'rain', 'neon', 'night', 'teshii')
+    $info.Source = 'Teshii Studio bundled scene'
+    $info.Version = 1
+    Write-JsonFileAtomic -Path (Join-Path $staging 'LivelyInfo.json') -Data $info -Depth 4
+    Write-JsonFileAtomic -Path (Join-Path $staging 'palette.json') -Data $palette -Depth 4
+
+    if (Test-Path -LiteralPath $Library) {
+        # The folder already holds this exact scene. Refresh its metadata and
+        # assets in place instead of deleting a folder Lively may be using.
+        Copy-Item -Path (Join-Path $staging '*') -Destination $Library -Recurse -Force
+    } else {
+        Move-Item -LiteralPath $staging -Destination $Library -ErrorAction Stop
+    }
+} finally {
+    if (Test-Path -LiteralPath $staging) {
+        Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
 
 if ($NoApply) {
-    Write-BuildLog 'scene staged without applying'
+    Write-BuildLog "scene staged without applying: $Library"
     return
 }
 
-$lively = Get-LivelyInstall
-if (-not $lively.Found -or -not $lively.Exe) {
-    throw 'Lively Wallpaper is not installed or its executable could not be found. The scene was staged but was not applied.'
-}
-if (@(Get-Process Lively -ErrorAction SilentlyContinue).Count -eq 0) {
-    Start-Process -FilePath $lively.LaunchTarget
-    for ($i = 0; $i -lt 24; $i++) {
-        Start-Sleep -Milliseconds 250
-        if (@(Get-Process Lively -ErrorAction SilentlyContinue).Count -gt 0) { break }
-    }
-    if (@(Get-Process Lively -ErrorAction SilentlyContinue).Count -eq 0) {
-        throw 'Lively did not start. The scene was staged but was not applied.'
-    }
-}
-
 Write-BuildLog 'applying night city JDM scene...'
-& $lively.Exe setwp --file $Library
-$applyCode = $LASTEXITCODE
-if ($applyCode -ne 0) {
-    Start-Sleep -Seconds 1
-    & $lively.Exe setwp --file $Library
-    $applyCode = $LASTEXITCODE
+$apply = Invoke-LivelySetWallpaper -LibraryPath $Library -LayoutPath $lively.LayoutPath -TimeoutSeconds 25
+if (-not $apply.Success) {
+    $suffix = if ($apply.RolledBack) { ' The previous wallpaper was restored.' } else { '' }
+    throw ('Lively did not verify the night-city scene. ' + $apply.Error + $suffix)
 }
-if ($applyCode -ne 0) {
-    throw "Lively refused the scene (setwp exit $applyCode). The previous wallpaper was left alone."
+if ($lively.Exe) {
+    try { & $lively.Exe --showApp false 2>$null | Out-Null } catch { }
 }
-Start-Sleep -Seconds 2
-try { & $lively.Exe --showApp false 2>$null | Out-Null } catch { }
-Start-Sleep -Milliseconds 500
+Start-Sleep -Milliseconds 400
 
 $last = [ordered]@{
     id        = 'night-city-jdm'
     title     = 'Night City JDM - Rain'
+    kind      = 'bundled-scene'
+    provider  = 'teshii'
     library   = $Library
     duration  = 0
     appliedAt = (Get-Date).ToString('s')
+    verified  = $true
+    layout    = [string]$apply.State.LayoutPath
     palette   = $palette
 }
 Write-JsonFileAtomic -Path $LastApplied -Data $last -Depth 5
-Write-BuildLog 'night city JDM applied'
+Write-BuildLog 'night city JDM applied and verified in Lively'

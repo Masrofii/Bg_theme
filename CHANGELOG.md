@@ -1,6 +1,55 @@
 # Changelog
 
-All notable changes to this repository are recorded here. This project does not yet have a published release; entries under **Unreleased** describe local work that has not been pushed, tagged, or published.
+All notable changes to this repository are recorded here. This project does not yet have a published release; entries under **Unreleased** describe local work in the current `main` push. No tag or release was created.
+
+## [Unreleased] — 2026-12-13
+
+### Added
+
+- `Teshii.slnx` and a .NET 10 WPF solution:
+  - `Teshii.Core` — app/theme/settings models, contracts, theme registry, MVVM helpers.
+  - `Teshii.Infrastructure` — atomic settings store, real Windows app catalog/launcher, environment probe, hotkey parsing/registration.
+  - `Teshii.Shell.StartMenu` — real Start menu window, view model, shell icon extraction, shared theme resources, DWM chrome, themed scrollbars.
+  - `Teshii.App` — `Teshii.Studio.exe` native Studio shell with Overview, Start Menu, Appearance and Diagnostics pages.
+- Native Start menu backed by real `.lnk`/`.url`/`.appref-ms` discovery and packaged apps from `Get-StartApps`; search, keyboard navigation, clock, refresh, real icons, launch-error reporting and a Windows app-list fallback.
+- Shared declarative theme engine with 15 built-in themes, live apply, contrast validation and atomic persistence.
+- Global Start-menu hotkey with explicit grammar, Windows conflict reporting and previous-shortcut restoration.
+- Native Studio single-instance activation, dark/DWM title-bar integration, diagnostics inventory and legacy PowerShell studio launcher.
+- xUnit suite: settings/recovery/concurrency, theme tokens/contrast, Start menu filtering/launch/failure, catalog uniqueness, real shortcut launch, hotkey grammar, real offscreen Start-menu render.
+- `SHELL_ARCHITECTURE.md` and `COMPATIBILITY.md`; refreshed `TASK_STATUS.md`, `ARCHITECTURE.md`, `TEST_REPORT.md`, `BUG_AUDIT.md`.
+
+### Changed — PowerShell stability work in this push
+
+- `Build-VideoWallpaper.ps1`: FFmpeg progress JSON, cancellation flag/child cleanup, hardware encoder probing and software fallback, quality presets, broad media matrix, verified publish/apply and previous-wallpaper rollback.
+- `Build-CarWallpaper.ps1`: detected Lively library, content-addressed scene folders, dynamic metadata, verified apply and honest attribution.
+- `Teshii.Storage.ps1`: transactional ZIP extraction, pack review/trust hashes, verified Lively apply/rollback, recovery-safe writes, dynamic dependency discovery, disposal/analyzer fixes.
+- `Teshii Studio.ps1`, `TeshiiStart.ps1`, `Setup.ps1`: dynamic Rainmeter/Lively paths, Store-aware Lively launch kind, analyzer-safe variable names, storage bootstrap.
+- `.gitignore`: excludes .NET `bin/`, `obj/`, `.vs/`, test results and user files.
+
+### Fixed
+
+- `Expand-ZipSafe` disposed the PowerShell `$input` automatic variable instead of the entry stream, breaking all archive extraction; now disposes `$sourceStream`.
+- Theme accent contrast, default white WPF scrollbars and unthemed title bar in the native windows.
+- Stale Start-menu catalog on explicit refresh; now invalidates the cache.
+- Hotkey registration failure could leave the setting applied; the previous shortcut is restored and the save is rejected.
+
+### Tests
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Run-Tests.ps1
+dotnet build Teshii.slnx -v minimal
+dotnet test tests\Teshii.Tests\Teshii.Tests.csproj -v minimal
+```
+
+Actual results: 48/48 Pester tests passed (14 scripts parsed); .NET build 0 warnings/0 errors; 29/29 xUnit tests passed; Studio smoke exit 0; Start menu rendered 311 real apps. PSScriptAnalyzer: 0 errors, 336 warnings.
+
+### Known limitations
+
+- Start menu lifetime is tied to the Studio process; no separate shell host, taskbar, dock, theme editor/store, recovery UI or monitor-aware placement yet.
+- Native shell is a framework-dependent development preview; Setup.ps1 installs only the PowerShell product.
+- No installer (`iscc` unavailable), CI, signing, or multi-monitor/DPI/standard-user/clean-VM matrix.
+- Live Lively apply/restore was not re-run in this pass.
+- No tag or release was created.
 
 ## [Unreleased] — 2026-12-12
 

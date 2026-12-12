@@ -1,124 +1,150 @@
 # TEST_REPORT
 
-Date: 2026-12-12  
-Host: Windows 10 Pro 10.0.19045, PowerShell 5.1.19041.6456, x64  
-Baseline: `7ae2c46`  
-Working tree: local milestone-1 changes (not pushed)
+Date: 2026-12-13  
+Host: Windows 10 Pro 22H2, 10.0.19045, x64, single 1920×1080 monitor  
+PowerShell: 5.1.19041.6456 · Pester 3.4.0 · PSScriptAnalyzer 1.25.0  
+.NET SDK: 10.0.405 · Desktop runtime: 10.0.8  
+Baseline: `6859e82` plus the native shell slice and stability fixes
 
-## Commands and results
-
-### 1. Parser + Pester suite
+## 1. PowerShell parser + Pester suite
 
 ```powershell
-Set-Location C:\Users\Administrator\Documents\Teshii
+Set-Location <repository root>
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Run-Tests.ps1
 ```
 
-Actual result:
+Actual final result:
 
 ```text
-PARSE OK   Build-CarWallpaper.ps1
-PARSE OK   Build-Cursors.ps1
-PARSE OK   Build-CustomCursor.ps1
-PARSE OK   Build-VideoWallpaper.ps1
-PARSE OK   Crosshair.ps1
-PARSE OK   Setup.ps1
-PARSE OK   Teshii Studio.ps1
-PARSE OK   Teshii.Storage.ps1
-PARSE OK   TeshiiStart.ps1
-PARSE OK   Run-Tests.ps1
-PARSE OK   Storage.Tests.ps1
-PARSE OK   VideoBuilder.Tests.ps1
-
-Describing Teshii settings persistence
- [+] writes valid JSON and keeps the previous file as a backup
- [+] recovers the backup when the main file is corrupt
- [+] does not overwrite a good backup with a corrupt main file
- [+] refuses to write an empty document
-Describing Teshii archive validation
- [+] accepts normal nested paths
- [+] rejects traversal, absolute paths, drives and alternate streams
- [+] rejects reserved Windows device names and trailing dots
- [+] extracts a normal archive
- [+] rejects traversal entries before extraction
- [+] rejects executable content inside widget archives
- [+] enforces the entry-count limit
-Describing Teshii dependency detection
- [+] returns a structured Lively result
- [+] returns a structured TranslucentTB result
-Describing Video wallpaper builder
- [+] builds a valid H.264 loop from a clip shorter than two seconds
- [+] builds a valid loop from a normal clip without audio
- [+] fails visibly for a corrupt source and leaves no published loop
-
-Tests completed in 6.26s
-Passed: 16 Failed: 0 Skipped: 0 Pending: 0 Inconclusive: 0
-RESULT PASS (12 scripts parsed)
+Tests completed in 34.1s
+Passed: 48 Failed: 0 Skipped: 0 Pending: 0 Inconclusive: 0
+RESULT PASS (14 scripts parsed)
 ```
 
-### 2. WPF smoke launch
+Coverage includes:
+
+- atomic settings/runtime writes, backup preservation, corrupt recovery, empty-write refusal;
+- ZIP traversal, absolute/drive/ADS/reserved names, duplicate targets, executable/script blocking, entry limits, transactional replacement;
+- widget pack import trust/review and no-overwrite behavior;
+- Lively/Rainmeter/TranslucentTB discovery result shape;
+- video: short/portrait/silent/corrupt, WebM/VP9/Opus, MKV multi-audio, MOV, GIF, VFR, Unicode/spaced paths, missing encoder, cancellation with child cleanup;
+- car scene content addressing/attribution;
+- build helpers and parser checks for all 14 PowerShell scripts.
+
+A regression found during this pass: `Expand-ZipSafe` disposed the automatic `$input` variable instead of the entry stream (`Teshii.Storage.ps1`). Five archive tests failed with "Object[] does not contain a method named Dispose". Fixed to dispose `$sourceStream`; the full suite returned to 48/48.
+
+## 2. PSScriptAnalyzer
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File '.\Teshii Studio.ps1' -Test
+Invoke-ScriptAnalyzer -Path . -Recurse -Severity Error,Warning
 ```
 
 Actual result:
 
 ```text
-EXIT=0
-test ok
+total=336 errors=0 warnings=336 files=15
 ```
 
-`-Test` skips the single-instance mutex so the smoke test is not affected by an already-running Studio.
+| Rule | Count |
+|---|---|
+| `PSAvoidUsingEmptyCatchBlock` | 89 |
+| `PSUseShouldProcessForStateChangingFunctions` | 69 |
+| `PSAvoidUsingWriteHost` | 65 |
+| `PSUseSingularNouns` | 40 |
+| `PSReviewUnusedParameter` | 40 |
+| `PSUseApprovedVerbs` | 17 |
+| `PSUseUsingScopeModifierInNewRunspaces` | 12 |
+| `PSUseDeclaredVarsMoreThanAssignments` | 4 |
 
-### 3. Manual video-builder checks
+No errors. The warnings are style/design debt in the legacy monolith, not parse or safety failures. Earlier analyzer-driven renames were verified by the restored 48-test suite.
 
-The suite already covers these; the same fixtures were also run directly with `-NoApply` against temporary work/library roots:
+## 3. .NET build and tests
 
-| Fixture | Source | Result |
+```powershell
+dotnet build Teshii.slnx -v minimal
+dotnet test tests\Teshii.Tests\Teshii.Tests.csproj -v minimal
+```
+
+Actual result:
+
+```text
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Passed! - Failed: 0, Passed: 29, Skipped: 0, Total: 29
+```
+
+Test groups:
+
+| Group | Cases | What is proven |
 |---|---|---|
-| 1.4 s 640×360 with AAC | `testsrc2` + sine | 4.0 s H.264/AAC loop; source hash unchanged |
-| 6 s 1280×720 no audio | `testsrc2` | 5.2 s H.264 loop; no audio stream |
-| 3.2 s 360×640 with AAC | `testsrc2` + sine | 2.4 s H.264/AAC portrait loop |
-| corrupt 200-byte `.mp4` | synthetic bytes | FFprobe error, no published loop, exit 1 |
+| `SettingsStoreTests` | 6 | round-trip, backup, defaults without writing, corrupt/empty quarantine, concurrent writers, null rejection |
+| `ThemeRegistryTests` | 4 | 15 unique themes, token ranges/contrast, unknown-theme fallback, settings normalization |
+| `StartMenuTests` | 15 | real-shaped catalog filtering, selection bounds, launch success/failure, catalog failure without synthetic rows, cache invalidation, fallback error reporting, hotkey grammar and registration rejection |
+| `WindowsCatalogTests` | 1 | real catalog is non-empty, ids unique, shortcut targets exist |
+| `ShellLauncherTests` | 2 | real `.lnk` creation → `ShellAppLauncher` → target runs and writes a marker; missing shortcut reports failure |
+| `StartMenuRenderTests` | 1 | real catalog + real WPF window render to a 760×800 PNG, non-blank, >40 sampled colours |
 
-### 4. Dependency discovery
+The render test wrote `%TEMP%\teshii-start-menu-render.png` with **311 real applications**, real shell icons, clock, search box, themed scrollbar and footer status. This is the deterministic visual evidence for the Start menu; an unattended desktop continuously steals foreground focus, so the live window intentionally hides on deactivation during screenshots.
 
-Executed against the host:
+## 4. Studio smoke test
 
-```text
-lively found=True  exe=C:\Users\Administrator\AppData\Local\Programs\Lively Wallpaper\Lively.exe  version=2.2.1.0
-ttb found=True     kind=store  settings=%LOCALAPPDATA%\Packages\28017CharlesMilette.TranslucentTB_v826wp6bftszj\RoamingState\settings.json
-rainmeter found=True  exe=C:\Program Files\Rainmeter\Rainmeter.exe
+```powershell
+Start-Process .\src\Teshii.App\bin\Debug\net10.0-windows\Teshii.Studio.exe -ArgumentList '--smoke-test' -Wait -PassThru
 ```
 
-### 5. Archive safety spot check
+Actual result:
 
 ```text
-good zip extracted under staged folder: True
-'../escape.txt' blocked: Unsafe archive entry '../escape.txt': parent-directory traversal.
-'Skins/Evil/run.exe' blocked: Archive contains executable or script content ... 
-entry-count limit enforced by Pester test
+exit=0
+no exception log
 ```
 
-## Environment limitations / not run
+Scope: startup, settings load, theme application, window creation, hotkey registration attempt, Start-menu creation, clean shutdown. It does not click every control.
+
+Visual check: `%TEMP%\teshii-studio.png` shows the fixed sidebar, independently scrolling Overview, active TESHIISAN Crimson theme, real Lively/Rainmeter/PowerShell state, and a dark native title bar. On Windows 10 only dark mode is available; full caption-colour theming is Windows 11-only and was not verified.
+
+## 5. Live Start menu window
+
+```text
+EnumWindows while the Studio was running:
+  TESHIISAN Start      visible
+  TESHIISAN Studio     visible
+```
+
+The Start menu was created and shown. In this automation session Windows repeatedly moved foreground focus to other applications, so the close-on-deactivate behavior hid it before a full-screen capture. The offscreen render above uses the same window class, theme resources, templates and real catalog, and is the visual artifact to inspect.
+
+## 6. Optional dependency inventory
+
+```text
+Lively      found=True  standalone 2.2.1.0
+Rainmeter   found=True  C:\Program Files\Rainmeter\Rainmeter.exe
+TranslucentTB found=True  Store package 28017CharlesMilette.TranslucentTB
+FFmpeg/FFprobe found=True on PATH
+```
+
+Diagnostics report "not detected" when a standard location is absent; it never claims a component is missing from the machine solely because discovery failed.
+
+## 7. Not run / blocked
 
 | Item | Status | Reason |
 |---|---|---|
-| PSScriptAnalyzer | NOT RUN | Module not installed. `Install-Module PSScriptAnalyzer` requires an approved package source/network action. AST parsing was used instead. |
-| .NET SDK/build | NOT RUN | `dotnet --list-sdks` is empty; only runtimes are installed. No C# project exists yet. |
-| Inno Setup artifact | NOT RUN | `iscc` is not installed. |
-| Real Lively apply/restore | NOT RUN this slice | The media builder was exercised with `-NoApply`; changing the live desktop was intentionally avoided during automated tests. |
-| Store Lively | NOT VERIFIED | Host uses standalone 2.2.1.0. Store detection is implemented and unit-shape checked, not live-applied. |
-| Multi-monitor / mixed DPI | NOT RUN | Single-host environment. |
-| Standard user / non-ASCII username / long paths | NOT RUN | Current profile is `Administrator`; no alternate account or path fixture executed. |
-| Setup clean install / upgrade / uninstall | NOT RUN | Requires a disposable VM/user profile and installer work. Copied-file list was corrected and parser-checked only. |
-| GitHub Actions | NOT RUN | No workflow added; no push authorization. |
-| Release/tag/publish | NOT RUN | Explicitly out of scope without approval. |
+| Real Lively live apply/restore this pass | NOT RUN | Automated tests use `-NoApply`; changing the live wallpaper was avoided. Earlier apply verification code is covered only by unit-shaped tests and prior manual work. |
+| Packaged app launch | NOT EXERCISED | Would open unrelated user applications; catalog discovery is verified. |
+| Physical global hotkey press | NOT AUTOMATED | Parser/registration/conflict logic tested; synthetic key injection was not used. |
+| Inno Setup installer | BLOCKED | `iscc` is not installed. |
+| Clean install / upgrade / uninstall of setup | NOT RUN | Requires a disposable VM/profile. |
+| Multi-monitor / mixed DPI | NOT RUN | Single 1920×1080 host. |
+| Standard user / non-ASCII profile / long paths | NOT RUN | Current profile is `Administrator`. |
+| Store Lively | NOT VERIFIED | Host uses standalone Lively. |
+| Windows 11 caption colours | NOT VERIFIED | Host is Windows 10 22H2. |
+| High contrast / Narrator / touch / RTL | NOT RUN | Accessibility matrix not available. |
+| CI / signing / release | NOT RUN | No workflow or certificate; push only was authorized. |
 
-## Notes
+## 8. Notes
 
-- The suite uses only synthetic fixtures; no private user media or personal settings are read by tests.
-- Test artifacts were written under Pester `$TestDrive` or `%TEMP%\opencode\teshii-*`.
-- The WPF smoke test does not exercise every page; page-level UI automation remains `[TODO]`.
-- `TASK_STATUS.md` and `BUG_AUDIT.md` list the remaining P0/P1 gaps.
+- Tests use synthetic fixtures and real OS/shell APIs where noted; no private media or personal settings are asserted.
+- Temp artifacts are written under Pester `$TestDrive`, `%TEMP%\teshii-*` or the xUnit output directory.
+- The native shell is framework-dependent and requires the .NET Desktop Runtime 10.
+- `COMPATIBILITY.md` records the verified and unverified matrix; `TASK_STATUS.md` records what is implemented versus planned.

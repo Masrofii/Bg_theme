@@ -26,7 +26,6 @@ $MavuikaSkins    = Join-Path $SkinsRoot 'Mavuika'
 $OptionsFile     = Join-Path $MavuikaSkins '@Resources\Options.inc'
 $WidgetStateFile = Join-Path $Root 'widgets.json'
 $WidgetPacksFile = Join-Path $Root 'widget-packs.json'
-$NotesTxt        = Join-Path $Root 'notes.txt'
 $JobLog      = Join-Path $Root 'jobs.log'
 $OldWall     = Join-Path $MavuikaRoot 'backup\old-wallpaper.png'
 $PaletteFile = Join-Path $Docs 'Rainmeter\Skins\Mavuika\@Resources\Palette.inc'
@@ -462,7 +461,20 @@ function Get-WidgetPacks {
     if ($null -ne $loaded.Data) {
         foreach ($it in @($loaded.Data)) {
             if ($it -and $it.folder -and $it.ini) {
-                $list += [pscustomobject]@{ name = [string]$it.name; folder = [string]$it.folder; ini = [string]$it.ini }
+                $list += [pscustomobject]@{
+                    name          = [string]$it.name
+                    folder        = [string]$it.folder
+                    ini           = [string]$it.ini
+                    installFolder = [string]$it.installFolder
+                    builtin       = [bool]$it.builtin
+                    trusted       = [bool]$it.trusted
+                    trustHash     = [string]$it.trustHash
+                    risk          = if ($it.risk) { [string]$it.risk } else { 'Unknown' }
+                    findings      = @($it.findings)
+                    source        = if ($it.source) { [string]$it.source } else { 'legacy' }
+                    importedAt    = [string]$it.importedAt
+                    reviewedAt    = [string]$it.reviewedAt
+                }
             }
         }
     }
@@ -473,65 +485,54 @@ function Get-WidgetPacks {
 }
 
 function Save-WidgetPacks($list) {
-    try {
-        Write-JsonFileAtomic -Path $WidgetPacksFile -Data @($list) -Depth 5
-    } catch {
-        if (Get-Command Set-Status -ErrorAction SilentlyContinue) {
-            Set-Status ("Widget pack list could not be saved: " + $_.Exception.Message)
+    # The caller decides how to recover. Throwing here is what makes a failed
+    # registry write roll back newly imported folders instead of orphaning them.
+    Write-JsonFileAtomic -Path $WidgetPacksFile -Data @($list) -Depth 8
+}
+
+function Remove-WidgetPackInstalls($records) {
+    $root = [System.IO.Path]::GetFullPath($SkinsRoot).TrimEnd('\') + '\'
+    foreach ($r in @($records)) {
+        # Only remove folders this import created. A pack that was registered
+        # in place already existed and must never be deleted on a save failure.
+        $rel = [string]$r.installFolder
+        if (-not $rel) { continue }
+        $dir = [System.IO.Path]::GetFullPath((Join-Path $SkinsRoot $rel))
+        if ($dir.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath $dir)) {
+            Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
 }
 
-function Register-WidgetPack([string]$Dir, [string]$DisplayName = '') {
-    if (-not $Dir -or -not (Test-Path -LiteralPath $Dir)) { return $null }
-    $ini = Get-ChildItem -LiteralPath $Dir -Recurse -File -Filter '*.ini' -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -notmatch '\\@Resources\\' } |
-        Sort-Object FullName | Select-Object -First 1
-    if (-not $ini) { return $null }
-    $folderRel = $ini.DirectoryName.Substring($SkinsRoot.Length).TrimStart('\')
-    if (-not $folderRel) { $folderRel = Split-Path -Leaf $Dir }
-    $name = if ($DisplayName) { $DisplayName } else { Split-Path -Leaf $Dir }
-    $entry = [pscustomobject]@{ name = $name; folder = $folderRel; ini = $ini.Name }
-    $list = @(Get-WidgetPacks | Where-Object { $_.folder -ne $entry.folder })
-    $list += $entry
+function Add-WidgetPackRecords($records) {
+    $list = @(Get-WidgetPacks)
+    foreach ($r in @($records)) {
+        $list = @($list | Where-Object { $_.folder -ne $r.folder })
+        $list += $r
+    }
     Save-WidgetPacks $list
-    return $entry
 }
 
 function Install-WidgetArchive([string]$Archive, [string]$Label = '') {
     if (-not $Archive -or -not (Test-Path -LiteralPath $Archive)) { return @() }
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $stamp = [guid]::NewGuid().ToString('N').Substring(0, 8)
-    $temp = Join-Path ([System.IO.Path]::GetTempPath()) "teshii-pack-$stamp"
-    $added = @()
+    $records = @()
     try {
-        Expand-ZipSafe -Archive $Archive -Dest $temp
-        $source = if (Test-Path -LiteralPath (Join-Path $temp 'Skins')) { Join-Path $temp 'Skins' } else { $temp }
-        $dirs = @(Get-ChildItem -LiteralPath $source -Directory -ErrorAction SilentlyContinue)
-        if ($dirs.Count -eq 0) {
-            $fallbackName = if ($Label) { $Label } else { 'Imported Pack' }
-            $dest = Join-Path $SkinsRoot $fallbackName
-            if (Test-Path -LiteralPath $dest) { $dest = $dest + '-' + $stamp }
-            New-Item -ItemType Directory -Force -Path $dest | Out-Null
-            Copy-Item -Path (Join-Path $source '*') -Destination $dest -Recurse -Force
-            $e = Register-WidgetPack $dest $fallbackName
-            if ($e) { $added += $e }
-        } else {
-            foreach ($d in $dirs) {
-                $dest = Join-Path $SkinsRoot $d.Name
-                if (Test-Path -LiteralPath $dest) { $dest = $dest + '-' + $stamp }
-                New-Item -ItemType Directory -Force -Path $dest | Out-Null
-                Copy-Item -Path (Join-Path $d.FullName '*') -Destination $dest -Recurse -Force
-                $e = Register-WidgetPack $dest $d.Name
-                if ($e) { $added += $e }
-            }
+        $records = @(Import-TeshiiWidgetArchive -Archive $Archive -SkinsRoot $SkinsRoot -Label $Label)
+        if ($records.Count -eq 0) {
+            Set-Status 'The archive did not contain any Rainmeter .ini files'
+            return @()
+        }
+        try {
+            Add-WidgetPackRecords $records
+        } catch {
+            Remove-WidgetPackInstalls $records
+            throw
         }
     } catch {
         Set-Status ('Widget pack failed: ' + $_.Exception.Message)
-    } finally {
-        Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
+        return @()
     }
-    return @($added)
+    return @($records)
 }
 
 function Import-WidgetFolder {
@@ -539,21 +540,20 @@ function Import-WidgetFolder {
     $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
     $dlg.Description = 'Pick a folder that contains a Rainmeter skin (one or more .ini files)'
     if ($dlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { return }
-    $src = $dlg.SelectedPath
-    $packRoot = $SkinsRoot
-    if (-not ([System.IO.Path]::GetFullPath($src).StartsWith([System.IO.Path]::GetFullPath($packRoot), [System.StringComparison]::OrdinalIgnoreCase))) {
-        $dest = Join-Path $SkinsRoot (Split-Path -Leaf $src)
-        if (Test-Path -LiteralPath $dest) { $dest = $dest + '-' + [guid]::NewGuid().ToString('N').Substring(0, 6) }
-        New-Item -ItemType Directory -Force -Path $dest | Out-Null
-        Copy-Item -Path (Join-Path $src '*') -Destination $dest -Recurse -Force
-        $src = $dest
-    }
-    $entry = Register-WidgetPack $src
-    if ($entry) {
-        Set-Status "Imported widget pack: $($entry.name)"
+    $records = @()
+    try {
+        $records = @(Import-TeshiiWidgetFolder -Source $dlg.SelectedPath -SkinsRoot $SkinsRoot)
+        if ($records.Count -eq 0) { throw 'No .ini files were found in that folder.' }
+        try {
+            Add-WidgetPackRecords $records
+        } catch {
+            Remove-WidgetPackInstalls $records
+            throw
+        }
+        Set-Status "Imported widget pack: $($records[0].name)"
         Update-PackBox
-    } else {
-        Set-Status 'No .ini files found in that folder'
+    } catch {
+        Set-Status ('Widget import failed: ' + $_.Exception.Message)
     }
 }
 
@@ -639,30 +639,129 @@ function Complete-WidgetDownload {
 }
 
 function Load-WidgetPack($pack) {
-    if (-not $pack) { return }
+    if (-not $pack) { return $false }
     $iniPath = Join-Path (Join-Path $SkinsRoot $pack.folder) $pack.ini
-    if (-not (Test-Path -LiteralPath $iniPath)) { Set-Status 'That pack folder is missing'; return }
+    if (-not (Test-Path -LiteralPath $iniPath)) {
+        Set-Status 'That pack folder is missing'
+        if ($PackStatus) { $PackStatus.Text = 'pack folder is missing' }
+        return $false
+    }
+    $trust = Get-TeshiiWidgetPackTrust -Pack $pack -SkinsRoot $SkinsRoot
+    if (-not $trust.Allowed) {
+        Set-Status ('Blocked widget pack: ' + $trust.Message)
+        if ($PackStatus) { $PackStatus.Text = $trust.Message }
+        return $false
+    }
     if (Get-Process Rainmeter -ErrorAction SilentlyContinue) {
         Invoke-RainmeterCommand @('!ActivateConfig', $pack.folder, $pack.ini) | Out-Null
     } else {
         $ini = Join-Path $env:APPDATA 'Rainmeter\Rainmeter.ini'
         try { Set-IniSectionValues $ini $pack.folder ([ordered]@{ Active = 1 }) } catch {
             Set-Status ('Could not enable that pack in Rainmeter.ini: ' + $_.Exception.Message)
-            return
+            return $false
         }
     }
     Set-Status "Loaded widget pack: $($pack.name)"
+    return $true
 }
 
 function Get-AllWidgetPacks {
     $packs = @(Get-WidgetPacks)
+    $catalogFolders = @($script:WidgetCatalog | ForEach-Object { [string]$_.folder })
+    foreach ($p in $packs) {
+        if ($catalogFolders -contains [string]$p.folder) {
+            # A registry entry that points at a bundled skin is still bundled:
+            # the installer owns those files, and their commands are first-party.
+            $p.builtin = $true
+            $p.trusted = $true
+            $p.trustHash = ''
+            $p.risk = 'Trusted'
+        }
+    }
     foreach ($w in $script:WidgetCatalog) {
         $hit = $packs | Where-Object { $_.folder -eq $w.folder } | Select-Object -First 1
         if (-not $hit) {
-            $packs += [pscustomobject]@{ name = "$($w.group) · $($w.name)"; folder = $w.folder; ini = $w.ini }
+            $packs += [pscustomobject]@{
+                name          = "$($w.group) · $($w.name)"
+                folder        = $w.folder
+                ini           = $w.ini
+                installFolder = ''
+                builtin       = $true
+                trusted       = $true
+                trustHash     = ''
+                risk          = 'Trusted'
+                findings      = @()
+                source        = 'bundled'
+                importedAt    = ''
+                reviewedAt    = ''
+            }
         }
     }
     return @($packs)
+}
+
+function Get-SelectedWidgetPack {
+    if (-not $PackBox) { return $null }
+    $name = [string]$PackBox.SelectedItem
+    if (-not $name) { return $null }
+    return Get-AllWidgetPacks | Where-Object { $_.name -eq $name } | Select-Object -First 1
+}
+
+function Update-PackStatus {
+    if (-not $PackStatus) { return }
+    $pack = Get-SelectedWidgetPack
+    if (-not $pack) { $PackStatus.Text = 'pick a pack first'; return }
+    $trust = Get-TeshiiWidgetPackTrust -Pack $pack -SkinsRoot $SkinsRoot
+    if ($trust.Status -eq 'untrusted' -or $trust.Status -eq 'changed') {
+        $risk = if ($pack.risk -and $pack.risk -ne 'Unknown') { " ($($pack.risk) risk)" } else { '' }
+        $PackStatus.Text = "needs review$risk - $($trust.Message)"
+    } elseif ($trust.Status -eq 'builtin') {
+        $PackStatus.Text = 'bundled Teshii pack - ready'
+    } elseif ($trust.Status -eq 'trusted') {
+        $PackStatus.Text = 'trusted pack - ready to load'
+    } elseif ($trust.Status -eq 'safe') {
+        $PackStatus.Text = 'safe declarative pack - ready to load'
+    } else {
+        $PackStatus.Text = $trust.Message
+    }
+}
+
+function Trust-WidgetPack {
+    $pack = Get-SelectedWidgetPack
+    if (-not $pack) { Set-Status 'Pick a pack first'; return }
+    if ($pack.builtin) { Set-Status 'Bundled Teshii packs are already trusted'; return }
+    $trust = Get-TeshiiWidgetPackTrust -Pack $pack -SkinsRoot $SkinsRoot
+    if ($trust.Status -eq 'safe') {
+        Set-Status 'That pack is already safe: it contains no command execution'
+        return
+    }
+
+    $findings = @($trust.Findings)
+    $sample = @($findings | Select-Object -First 6 | ForEach-Object {
+        "  $($_.Severity): $($_.Rule)  $($_.File):$($_.Line)"
+    }) -join "`n"
+    if (-not $sample) { $sample = '  (no individual findings were returned)' }
+    $message = "This Rainmeter pack contains commands, scripts or plugins that can run programs on your PC.`n`n" +
+        $sample + "`n`nOnly trust it if you obtained it from a source you trust. Trusting does not load it; you still press LOAD afterwards.`n`nTrust this pack?"
+    $answer = [System.Windows.MessageBox]::Show($message, 'Review widget pack', [System.Windows.MessageBoxButton]::YesNo, [System.Windows.MessageBoxImage]::Warning)
+    if ($answer -ne [System.Windows.MessageBoxResult]::Yes) { return }
+
+    $path = Join-Path $SkinsRoot $pack.folder
+    $hash = Get-TeshiiDirectoryHash -Path $path
+    if (-not $hash) { Set-Status 'The pack folder could not be hashed'; return }
+
+    $list = @(Get-WidgetPacks)
+    $hit = $list | Where-Object { $_.folder -eq $pack.folder } | Select-Object -First 1
+    if (-not $hit) { Set-Status 'That pack is not in the imported registry'; return }
+    $hit.trusted = $true
+    $hit.trustHash = $hash
+    $hit.reviewedAt = (Get-Date).ToString('s')
+    try { Save-WidgetPacks $list } catch {
+        Set-Status ('Could not save widget trust: ' + $_.Exception.Message)
+        return
+    }
+    Set-Status "Trusted widget pack: $($pack.name) - review recorded. Press LOAD to enable it."
+    Update-PackStatus
 }
 
 function Update-PackBox {
@@ -672,6 +771,7 @@ function Update-PackBox {
     foreach ($p in Get-AllWidgetPacks) { [void]$PackBox.Items.Add([string]$p.name) }
     if ($keep -and $PackBox.Items.Contains($keep)) { $PackBox.SelectedItem = $keep }
     elseif ($PackBox.Items.Count -gt 0) { $PackBox.SelectedIndex = 0 }
+    Update-PackStatus
 }
 
 $script:WgStyleButtons = @{}
@@ -3324,13 +3424,14 @@ function New-Brush([string]$hex) { (New-Object System.Windows.Media.BrushConvert
                 <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                   <StackPanel>
                     <TextBlock Text="WIDGET PACKS" Style="{StaticResource Section}" Margin="0,0,0,4"/>
-                    <TextBlock Text="Load an installed skin, import a pack folder or .zip, or download one from a direct link. Imported packs stay in Rainmeter's skin folder." Style="{StaticResource Hint}" Margin="0,0,0,10"/>
+                    <TextBlock Text="Load an installed skin, import a pack folder or .zip, or download one from a direct link. Archives with executable files are rejected; packs that contain commands or plugins must be reviewed and trusted before LOAD will enable them." Style="{StaticResource Hint}" Margin="0,0,0,10" TextWrapping="Wrap"/>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                       <ComboBox x:Name="PackBox" Width="340" Margin="0,0,8,0"/>
                       <Button x:Name="BtnPackLoad" Content="LOAD" Width="80" Height="34" Style="{StaticResource Accent}" Margin="0,0,8,0"/>
                       <Button x:Name="BtnPackRefresh" Content="REFRESH" Width="92" Height="34" Style="{StaticResource Ghost}"/>
                     </StackPanel>
                     <WrapPanel>
+                      <Button x:Name="BtnPackTrust" Content="TRUST PACK..." Height="34" Style="{StaticResource Ghost}" Margin="0,0,8,8"/>
                       <Button x:Name="BtnPackFolder" Content="IMPORT FOLDER..." Height="34" Style="{StaticResource Ghost}" Margin="0,0,8,8"/>
                       <Button x:Name="BtnPackZip" Content="IMPORT .ZIP..." Height="34" Style="{StaticResource Ghost}" Margin="0,0,8,8"/>
                       <Button x:Name="BtnPackDownload" Content="DOWNLOAD PACK..." Height="34" Style="{StaticResource Ghost}" Margin="0,0,8,8"/>
@@ -3585,7 +3686,7 @@ $BtnWgApply = Find 'BtnWgApply'; $BtnWgArrange = Find 'BtnWgArrange'; $BtnWgRefr
 $BtnWgJson = Find 'BtnWgJson'
 $PackBox = Find 'PackBox'; $BtnPackLoad = Find 'BtnPackLoad'; $BtnPackRefresh = Find 'BtnPackRefresh'
 $BtnPackFolder = Find 'BtnPackFolder'; $BtnPackZip = Find 'BtnPackZip'; $BtnPackDownload = Find 'BtnPackDownload'
-$BtnPackOpen = Find 'BtnPackOpen'; $PackStatus = Find 'PackStatus'
+$BtnPackOpen = Find 'BtnPackOpen'; $BtnPackTrust = Find 'BtnPackTrust'; $PackStatus = Find 'PackStatus'
 $SearchBox = Find 'SearchBox'; $SearchHint = Find 'SearchHint'
 $TypeBox = Find 'TypeBox'; $SortBox = Find 'SortBox'
 $WpPanel = Find 'WpPanel'; $WpCount = Find 'WpCount'; $MoreBtn = Find 'MoreBtn'
@@ -4182,15 +4283,18 @@ $BtnWgJson.Add_Click({
     $f = Join-Path $Root 'widgets.json'
     if (Test-Path -LiteralPath $f) { Start-Process 'notepad.exe' -ArgumentList ('"' + $f + '"') }
 })
+$PackBox.Add_SelectionChanged({ Update-PackStatus })
 $BtnPackLoad.Add_Click({
     $name = [string]$PackBox.SelectedItem
     $pack = Get-AllWidgetPacks | Where-Object { $_.name -eq $name } | Select-Object -First 1
     if ($pack) {
-        Load-WidgetPack $pack
-        $PackStatus.Text = "loaded: $($pack.name)"
-        Refresh-SystemUi
+        if (Load-WidgetPack $pack) {
+            $PackStatus.Text = "loaded: $($pack.name)"
+            Refresh-SystemUi
+        }
     } else { $PackStatus.Text = 'pick a pack first' }
 })
+$BtnPackTrust.Add_Click({ Trust-WidgetPack })
 $BtnPackRefresh.Add_Click({ Update-PackBox; $PackStatus.Text = 'pack list refreshed' })
 $BtnPackFolder.Add_Click({ Import-WidgetFolder; Update-PackBox })
 $BtnPackZip.Add_Click({
