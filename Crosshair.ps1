@@ -25,15 +25,23 @@ function Get-Cfg {
         customSize = 120
         drawing   = @()
     }
-    if (Test-Path -LiteralPath $cfgPath) {
-        try {
-            $j = Get-Content -LiteralPath $cfgPath -Raw | ConvertFrom-Json
-            foreach ($k in @($d.Keys)) {
-                if ($null -ne $j.$k) { $d[$k] = $j.$k }
-            }
-        } catch { }
+    $lib = Join-Path $scriptDir 'Teshii.Storage.ps1'
+    if (-not (Test-Path -LiteralPath $lib)) {
+        try { ("[{0}] Teshii.Storage.ps1 is missing; defaults loaded" -f (Get-Date -Format 's')) | Add-Content (Join-Path $scriptDir 'crosshair.log') } catch { }
+        return $d
     }
-    $d
+    . $lib
+    $loaded = Read-JsonFileWithRecovery -Path $cfgPath
+    if ($null -ne $loaded.Data) {
+        $j = $loaded.Data
+        foreach ($k in @($d.Keys)) {
+            if ($null -ne $j.$k) { $d[$k] = $j.$k }
+        }
+    }
+    if ($loaded.MainError) {
+        try { ("[{0}] crosshair.json unreadable: {1}" -f (Get-Date -Format 's'), $loaded.MainError) | Add-Content (Join-Path $scriptDir 'crosshair.log') } catch { }
+    }
+    return $d
 }
 
 $cfg = Get-Cfg

@@ -3,6 +3,23 @@
 *.pid
 *.bak
 *.part
+*.tmp
+*.invalid
+
+# personal/runtime configuration and generated state
+/settings.json
+/widgets.json
+/widget-packs.json
+/crosshair.json
+/custom-cursor.json
+/last-applied.json
+/notes.txt
+/pinned.json
+/wallpaper-palette.json
+/Cursors/Drawn/
+
+# corrupted-setting quarantine copies
+*.corrupt-*
 
 # downloaded wallpaper cache (large, regenerable)
 /Wallpapers/

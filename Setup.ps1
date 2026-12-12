@@ -961,7 +961,7 @@ function Install-Core {
     $copied = 0
     if (-not (Test-SamePath $sourceRoot $dest)) {
         $coreFiles = @(
-            'Teshii Studio.ps1', 'Crosshair.ps1', 'Build-VideoWallpaper.ps1',
+            'Teshii Studio.ps1', 'Teshii.Storage.ps1', 'Crosshair.ps1', 'Build-VideoWallpaper.ps1',
             'Build-Cursors.ps1', 'Build-CustomCursor.ps1', 'Build-CarWallpaper.ps1', 'TeshiiStart.ps1',
             'README.txt', 'setup.bat', 'Setup.ps1',
             'TeshiiSetup.ico', 'TeshiiSetup.png'
@@ -978,7 +978,9 @@ function Install-Core {
         if (Test-Path -LiteralPath $cursorSrc) {
             $cursorDst = Join-Path $dest 'Cursors'
             Ensure-Directory $cursorDst
-            Copy-Item -Path (Join-Path $cursorSrc '*') -Destination $cursorDst -Recurse -Force
+            # Drawn is the user's own cursor art; never replace it from the package.
+            Get-ChildItem -LiteralPath $cursorSrc -Force | Where-Object { $_.Name -ne 'Drawn' } |
+                Copy-Item -Destination $cursorDst -Recurse -Force
             $copied++
         }
         $assetSrc = Join-Path $sourceRoot 'setup-assets'

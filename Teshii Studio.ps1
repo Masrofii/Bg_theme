@@ -29,44 +29,146 @@ $WidgetPacksFile = Join-Path $Root 'widget-packs.json'
 $NotesTxt        = Join-Path $Root 'notes.txt'
 $JobLog      = Join-Path $Root 'jobs.log'
 $OldWall     = Join-Path $MavuikaRoot 'backup\old-wallpaper.png'
-$LivelyExe   = Join-Path $env:LOCALAPPDATA 'Programs\Lively Wallpaper\Lively.exe'
-$RainmeterExe = Join-Path $env:ProgramFiles 'Rainmeter\Rainmeter.exe'
-if (-not (Test-Path $RainmeterExe) -and ${env:ProgramFiles(x86)}) {
-    $RainmeterExe = Join-Path ${env:ProgramFiles(x86)} 'Rainmeter\Rainmeter.exe'
-}
 $PaletteFile = Join-Path $Docs 'Rainmeter\Skins\Mavuika\@Resources\Palette.inc'
-$TtbSettings = "$env:LOCALAPPDATA\Packages\28017CharlesMilette.TranslucentTB_v826wp6bftszj\RoamingState\settings.json"
-$TtbApp      = 'shell:AppsFolder\28017CharlesMilette.TranslucentTB_v826wp6bftszj!TranslucentTB'
 
 New-Item -ItemType Directory -Force -Path $Root | Out-Null
+
+$StorageLib = Join-Path $Root 'Teshii.Storage.ps1'
+if (-not (Test-Path -LiteralPath $StorageLib)) {
+    throw "Teshii.Storage.ps1 is missing next to the Studio. Run Setup or restore that file."
+}
+. $StorageLib
+
+$script:Lively = Get-LivelyInstall
+$LivelyExe = $script:Lively.Exe
+$script:Rainmeter = Get-RainmeterInstall
+$RainmeterExe = $script:Rainmeter.Exe
+$script:TranslucentTb = Get-TranslucentTbInstall
+$TtbSettings = $script:TranslucentTb.SettingsPath
+$TtbApp = $script:TranslucentTb.LaunchTarget
+
+function Invoke-RainmeterCommand {
+    param([string[]]$CommandArgs)
+    if (-not $RainmeterExe -or -not (Test-Path -LiteralPath $RainmeterExe)) { return $false }
+    & $RainmeterExe @CommandArgs | Out-Null
+    return ($LASTEXITCODE -eq 0)
+}
+
+function Invoke-LivelyCommand {
+    param([string[]]$CommandArgs)
+    if (-not $LivelyExe -or -not (Test-Path -LiteralPath $LivelyExe)) { return $false }
+    & $LivelyExe @CommandArgs | Out-Null
+    return ($LASTEXITCODE -eq 0)
+}
+
+function Open-Lively {
+    if (-not $script:Lively.Found -or -not $script:Lively.LaunchTarget) {
+        Set-Status 'Lively Wallpaper is not installed - static and photo wallpapers still work'
+        return $false
+    }
+    Start-Process $script:Lively.LaunchTarget
+    return $true
+}
+
+function Get-TranslucentTbProcesses {
+    $processes = @(Get-Process TranslucentTB -ErrorAction SilentlyContinue)
+    if (-not $processes.Count) { return @() }
+    if ($script:TranslucentTb.Kind -eq 'store') {
+        $prefix = Join-Path $env:ProgramFiles 'WindowsApps\'
+        return @($processes | Where-Object {
+            try { $_.Path -and $_.Path.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase) } catch { $false }
+        })
+    }
+    if ($script:TranslucentTb.Exe) {
+        return @($processes | Where-Object {
+            try { $_.Path -eq $script:TranslucentTb.Exe } catch { $false }
+        })
+    }
+    return @()
+}
+
+function Stop-TranslucentTb {
+    $owned = @(Get-TranslucentTbProcesses)
+    foreach ($process in $owned) {
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+    }
+    return $owned.Count
+}
 
 Add-Type -Namespace Ts -Name Native -MemberDefinition @'
 [DllImport("user32.dll", SetLastError=true)] public static extern bool SystemParametersInfo(uint a, uint b, IntPtr c, uint d);
 [DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Unicode)] public static extern bool SystemParametersInfo(uint a, uint b, string c, uint d);
 '@
+Add-Type -Namespace Ts -Name Window -MemberDefinition @'
+[DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+'@
+
+# One Studio per user session. A second launch brings the existing window forward.
+if (-not $Test) {
+    $script:SingleInstanceCreated = $false
+    $script:SingleInstanceMutex = New-Object System.Threading.Mutex($true, 'Local\TeshiiStudio', [ref]$script:SingleInstanceCreated)
+    if (-not $script:SingleInstanceCreated) {
+        $existing = [Ts.Window]::FindWindow($null, 'Teshii Studio')
+        if ($existing -ne [IntPtr]::Zero) {
+            [Ts.Window]::ShowWindow($existing, 9) | Out-Null
+            [Ts.Window]::SetForegroundWindow($existing) | Out-Null
+        }
+        $script:SingleInstanceMutex.Dispose()
+        exit 0
+    }
+}
 
 # ============================================================
 #  SETTINGS
 # ============================================================
+$script:StartupWarnings = @()
+$script:SettingsRecovery = $null
+
 function Get-Settings {
     $s = @{ autoCursor = $false; cursor = 'Gold'; cursorShape = 'Classic'; theme = 'Crimson'; autoTheme = $true; startAccent = $true; autoCrosshair = $true; customPalette = $null }
-    if (Test-Path $SettingsF) {
+    $loaded = Read-JsonFileWithRecovery -Path $SettingsF
+    if ($null -ne $loaded.Data) {
+        $j = $loaded.Data
+        if ($null -ne $j.autoCursor) { $s.autoCursor = [bool]$j.autoCursor }
+        if ($j.cursor)  { $s.cursor = [string]$j.cursor }
+        if ($j.cursorShape) { $s.cursorShape = [string]$j.cursorShape }
+        if ($j.theme)   { $s.theme = [string]$j.theme }
+        if ($null -ne $j.autoTheme) { $s.autoTheme = [bool]$j.autoTheme }
+        if ($null -ne $j.startAccent) { $s.startAccent = [bool]$j.startAccent }
+        if ($null -ne $j.autoCrosshair) { $s.autoCrosshair = [bool]$j.autoCrosshair }
+        if ($null -ne $j.customPalette) { $s.customPalette = $j.customPalette }
+    }
+    if ($loaded.MainError) {
+        $script:SettingsRecovery = $loaded
+        if ($loaded.Source -eq 'backup') {
+            $script:StartupWarnings += 'settings.json was unreadable; the last good backup was loaded.'
+        } else {
+            $copy = if ($loaded.CorruptCopy) { " A copy was saved as $(Split-Path -Leaf $loaded.CorruptCopy)." } else { '' }
+            $script:StartupWarnings += "settings.json was unreadable and no valid backup existed; defaults were loaded.$copy"
+        }
+    }
+    return $s
+}
+
+function Save-Settings {
+    try {
+        Write-JsonFileAtomic -Path $SettingsF -Data $script:App -Depth 10
+    } catch {
+        $message = $_.Exception.Message
+        if (Get-Command Set-Status -ErrorAction SilentlyContinue) {
+            Set-Status "Settings could not be saved: $message"
+        }
         try {
-            $j = Get-Content $SettingsF -Raw | ConvertFrom-Json
-            if ($null -ne $j.autoCursor) { $s.autoCursor = [bool]$j.autoCursor }
-            if ($j.cursor)  { $s.cursor = [string]$j.cursor }
-            if ($j.cursorShape) { $s.cursorShape = [string]$j.cursorShape }
-            if ($j.theme)   { $s.theme = [string]$j.theme }
-            if ($null -ne $j.autoTheme) { $s.autoTheme = [bool]$j.autoTheme }
-            if ($null -ne $j.startAccent) { $s.startAccent = [bool]$j.startAccent }
-            if ($null -ne $j.autoCrosshair) { $s.autoCrosshair = [bool]$j.autoCrosshair }
-            if ($null -ne $j.customPalette) { $s.customPalette = $j.customPalette }
+            ("[{0}] settings save failed: {1}" -f (Get-Date -Format 's'), $message) |
+                Add-Content -LiteralPath (Join-Path $Root 'studio.log') -ErrorAction SilentlyContinue
         } catch { }
     }
-    $s
 }
-function Save-Settings { $script:App | ConvertTo-Json | Set-Content $SettingsF -Encoding UTF8 }
 $script:App = Get-Settings
+# A recovered backup becomes the main file again, but only after it parsed successfully.
+if ($script:SettingsRecovery -and $script:SettingsRecovery.Source -eq 'backup') { Save-Settings }
 
 # ============================================================
 #  WIDGET LIBRARY + OPTIONS
@@ -106,25 +208,35 @@ function Get-WidgetSettings {
         notes = 'Double-click the Notes widget to open notes.txt. Change colors, shape, fonts and every widget from Teshii Studio.'
         countdownTarget = '2027-01-01'; countdownLabel = 'New Year'
     }
-    if (Test-Path -LiteralPath $WidgetStateFile) {
-        try {
-            $j = Get-Content -LiteralPath $WidgetStateFile -Raw | ConvertFrom-Json
-            foreach ($k in @($d.Keys)) {
-                if ($null -ne $j.$k) {
-                    if ($k -eq 'enabled') { $d[$k] = @($j.$k | ForEach-Object { [string]$_ }) }
-                    else { $d[$k] = $j.$k }
-                }
+    $loaded = Read-JsonFileWithRecovery -Path $WidgetStateFile
+    if ($null -ne $loaded.Data) {
+        $j = $loaded.Data
+        foreach ($k in @($d.Keys)) {
+            if ($null -ne $j.$k) {
+                if ($k -eq 'enabled') { $d[$k] = @($j.$k | ForEach-Object { [string]$_ }) }
+                else { $d[$k] = $j.$k }
             }
-        } catch { }
+        }
+    }
+    if ($loaded.MainError) {
+        $script:StartupWarnings += 'widgets.json was unreadable; widget defaults were loaded and the original was backed up.'
+        if ($loaded.Source -eq 'backup') { $script:WidgetStateRecovered = $loaded }
     }
     return $d
 }
 
 function Save-WidgetSettings {
-    try { $script:WidgetApp | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $WidgetStateFile -Encoding UTF8 } catch { }
+    try {
+        Write-JsonFileAtomic -Path $WidgetStateFile -Data $script:WidgetApp -Depth 6
+    } catch {
+        if (Get-Command Set-Status -ErrorAction SilentlyContinue) {
+            Set-Status ("Widget settings could not be saved: " + $_.Exception.Message)
+        }
+    }
 }
 
 $script:WidgetApp = Get-WidgetSettings
+if ($script:WidgetStateRecovered) { Save-WidgetSettings }
 
 function Get-WidgetTimeFormat([string]$mode) {
     switch ($mode) {
@@ -155,8 +267,12 @@ function Write-WidgetOptions {
     $notesUrlEnc = ($notesUrl -replace ' ', '%20')
     try {
         New-Item -ItemType Directory -Force -Path $Root | Out-Null
-        [System.IO.File]::WriteAllText($notesFile, [string]$s.notes, (New-Object System.Text.UTF8Encoding($false)))
-    } catch { }
+        Write-Utf8FileAtomic -Path $notesFile -Content ([string]$s.notes)
+    } catch {
+        if (Get-Command Set-Status -ErrorAction SilentlyContinue) {
+            Set-Status ('Widget notes could not be saved: ' + $_.Exception.Message)
+        }
+    }
 
     $fontBold = switch ([string]$s.fontUI) {
         'Segoe UI' { 'Segoe UI Semibold' }
@@ -210,14 +326,18 @@ Launcher5Action=["ms-settings:"]
 "@
     try {
         New-Item -ItemType Directory -Force -Path (Split-Path $OptionsFile -Parent) | Out-Null
-        [System.IO.File]::WriteAllText($OptionsFile, $content, (New-Object System.Text.UTF8Encoding($false)))
-    } catch { }
+        Write-Utf8FileAtomic -Path $OptionsFile -Content $content
+    } catch {
+        if (Get-Command Set-Status -ErrorAction SilentlyContinue) {
+            Set-Status ('Widget options could not be written: ' + $_.Exception.Message)
+        }
+    }
 }
 
 function Update-WidgetRuntime {
     Write-WidgetOptions
     if (Get-Process Rainmeter -ErrorAction SilentlyContinue) {
-        & $RainmeterExe '!RefreshApp' | Out-Null
+        Invoke-RainmeterCommand @('!RefreshApp') | Out-Null
     }
 }
 
@@ -255,7 +375,7 @@ function Set-IniSectionValues([string]$Path, [string]$Section, $Values) {
     }
     $dir = Split-Path -Parent $Path
     if ($dir) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
-    [System.IO.File]::WriteAllText($Path, $text, (New-Object System.Text.UTF8Encoding($false)))
+    Write-Utf8FileAtomic -Path $Path -Content $text
 }
 
 function Set-WidgetEnabled([string]$id, [bool]$on) {
@@ -284,14 +404,19 @@ function Set-WidgetEnabled([string]$id, [bool]$on) {
         KeepOnScreen = 1
         AlwaysOnTop = 0
     }
-    try { Set-IniSectionValues $ini $w.folder $vals } catch { }
+    try {
+        Set-IniSectionValues $ini $w.folder $vals
+    } catch {
+        Set-Status ("$($w.name) widget setting could not be written to Rainmeter.ini: " + $_.Exception.Message)
+        return
+    }
     if (Get-Process Rainmeter -ErrorAction SilentlyContinue) {
         if ($on) {
-            & $RainmeterExe '!ActivateConfig' $w.folder $w.ini | Out-Null
+            Invoke-RainmeterCommand @('!ActivateConfig', $w.folder, $w.ini) | Out-Null
             Start-Sleep -Milliseconds 180
-            & $RainmeterExe '!Move' ([string]$pos.X) ([string]$pos.Y) $w.folder | Out-Null
+            Invoke-RainmeterCommand @('!Move', ([string]$pos.X), ([string]$pos.Y), $w.folder) | Out-Null
         } else {
-            & $RainmeterExe '!DeactivateConfig' $w.folder | Out-Null
+            Invoke-RainmeterCommand @('!DeactivateConfig', $w.folder) | Out-Null
         }
     }
     Set-Status $(if ($on) { "$($w.name) widget on" } else { "$($w.name) widget off" })
@@ -302,6 +427,7 @@ function Tidy-Widgets {
     $area = [System.Windows.SystemParameters]::WorkArea
     $leftY = [int]($area.Top + 46)
     $rightY = [int]($area.Top + 53)
+    $iniFailures = 0
     foreach ($id in $order) {
         if ($script:WidgetApp.enabled -notcontains $id) { continue }
         $w = Get-WidgetById $id
@@ -310,13 +436,21 @@ function Tidy-Widgets {
         $x = if ($right) { [int]($area.Right - $w.w - 28) } else { [int]($area.Left + 45) }
         $y = if ($right) { $rightY } else { $leftY }
         $ini = Join-Path $env:APPDATA 'Rainmeter\Rainmeter.ini'
-        try { Set-IniSectionValues $ini $w.folder ([ordered]@{ Active = 1; WindowX = $x; WindowY = $y }) } catch { }
+        try {
+            Set-IniSectionValues $ini $w.folder ([ordered]@{ Active = 1; WindowX = $x; WindowY = $y })
+        } catch {
+            $iniFailures++
+        }
         if (Get-Process Rainmeter -ErrorAction SilentlyContinue) {
-            & $RainmeterExe '!Move' ([string]$x) ([string]$y) $w.folder | Out-Null
+            Invoke-RainmeterCommand @('!Move', ([string]$x), ([string]$y), $w.folder) | Out-Null
         }
         if ($right) { $rightY += [int]$w.h + 12 } else { $leftY += [int]$w.h + 12 }
     }
-    Set-Status 'Widgets arranged in two tidy columns - drag any widget to fine-tune'
+    if ($iniFailures -gt 0) {
+        Set-Status "Widgets moved, but $iniFailures layout position(s) could not be saved to Rainmeter.ini"
+    } else {
+        Set-Status 'Widgets arranged in two tidy columns - drag any widget to fine-tune'
+    }
 }
 
 # ============================================================
@@ -324,21 +458,28 @@ function Tidy-Widgets {
 # ============================================================
 function Get-WidgetPacks {
     $list = @()
-    if (Test-Path -LiteralPath $WidgetPacksFile) {
-        try {
-            $j = Get-Content -LiteralPath $WidgetPacksFile -Raw | ConvertFrom-Json
-            foreach ($it in @($j)) {
-                if ($it.folder -and $it.ini) {
-                    $list += [pscustomobject]@{ name = [string]$it.name; folder = [string]$it.folder; ini = [string]$it.ini }
-                }
+    $loaded = Read-JsonFileWithRecovery -Path $WidgetPacksFile
+    if ($null -ne $loaded.Data) {
+        foreach ($it in @($loaded.Data)) {
+            if ($it -and $it.folder -and $it.ini) {
+                $list += [pscustomobject]@{ name = [string]$it.name; folder = [string]$it.folder; ini = [string]$it.ini }
             }
-        } catch { }
+        }
+    }
+    if ($loaded.MainError) {
+        $script:StartupWarnings += 'widget-packs.json was unreadable; the saved pack list was backed up and empty.'
     }
     return @($list)
 }
 
 function Save-WidgetPacks($list) {
-    try { @($list) | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $WidgetPacksFile -Encoding UTF8 } catch { }
+    try {
+        Write-JsonFileAtomic -Path $WidgetPacksFile -Data @($list) -Depth 5
+    } catch {
+        if (Get-Command Set-Status -ErrorAction SilentlyContinue) {
+            Set-Status ("Widget pack list could not be saved: " + $_.Exception.Message)
+        }
+    }
 }
 
 function Register-WidgetPack([string]$Dir, [string]$DisplayName = '') {
@@ -357,38 +498,20 @@ function Register-WidgetPack([string]$Dir, [string]$DisplayName = '') {
     return $entry
 }
 
-function Expand-ZipSafe([string]$Archive, [string]$Dest) {
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    New-Item -ItemType Directory -Force -Path $Dest | Out-Null
-    $destFull = [System.IO.Path]::GetFullPath($Dest).TrimEnd('\') + '\'
-    $zip = [System.IO.Compression.ZipFile]::OpenRead($Archive)
-    try {
-        foreach ($e in $zip.Entries) {
-            $target = [System.IO.Path]::GetFullPath((Join-Path $Dest $e.FullName))
-            if (-not $target.StartsWith($destFull, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
-            if ([string]::IsNullOrEmpty($e.Name)) {
-                New-Item -ItemType Directory -Force -Path $target | Out-Null
-            } else {
-                New-Item -ItemType Directory -Force -Path (Split-Path $target -Parent) | Out-Null
-                [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e, $target, $true)
-            }
-        }
-    } finally { $zip.Dispose() }
-}
-
 function Install-WidgetArchive([string]$Archive, [string]$Label = '') {
     if (-not $Archive -or -not (Test-Path -LiteralPath $Archive)) { return @() }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $stamp = [guid]::NewGuid().ToString('N').Substring(0, 8)
-    $temp = Join-Path $env:TEMP "teshii-pack-$stamp"
+    $temp = Join-Path ([System.IO.Path]::GetTempPath()) "teshii-pack-$stamp"
     $added = @()
     try {
-        Expand-ZipSafe $Archive $temp
+        Expand-ZipSafe -Archive $Archive -Dest $temp
         $source = if (Test-Path -LiteralPath (Join-Path $temp 'Skins')) { Join-Path $temp 'Skins' } else { $temp }
         $dirs = @(Get-ChildItem -LiteralPath $source -Directory -ErrorAction SilentlyContinue)
         if ($dirs.Count -eq 0) {
             $fallbackName = if ($Label) { $Label } else { 'Imported Pack' }
             $dest = Join-Path $SkinsRoot $fallbackName
+            if (Test-Path -LiteralPath $dest) { $dest = $dest + '-' + $stamp }
             New-Item -ItemType Directory -Force -Path $dest | Out-Null
             Copy-Item -Path (Join-Path $source '*') -Destination $dest -Recurse -Force
             $e = Register-WidgetPack $dest $fallbackName
@@ -436,28 +559,82 @@ function Import-WidgetFolder {
 
 function Download-WidgetPack {
     Add-Type -AssemblyName Microsoft.VisualBasic
-    $url = [Microsoft.VisualBasic.Interaction]::InputBox('Paste a direct link to a Rainmeter .zip, .rmskin or skin archive:', 'Download widget pack', '')
+    if ($script:widgetDownload) {
+        Set-Status 'A widget pack download is already running'
+        return
+    }
+    $url = [Microsoft.VisualBasic.Interaction]::InputBox('Paste a direct link to a Rainmeter .zip or skin archive:', 'Download widget pack', '')
     if (-not $url) { return }
     $url = $url.Trim()
-    if ($url -notmatch '^https?://') { Set-Status 'That link must start with http:// or https://'; return }
-    $file = Join-Path $env:TEMP ('teshii-pack-' + [guid]::NewGuid().ToString('N') + '.zip')
+    if ($url -notmatch '^https://') {
+        Set-Status 'That link must start with https://'
+        return
+    }
+    $file = Join-Path ([System.IO.Path]::GetTempPath()) ('teshii-pack-' + [guid]::NewGuid().ToString('N') + '.zip')
+    $label = [System.IO.Path]::GetFileNameWithoutExtension(([Uri]$url).AbsolutePath)
+    if (-not $label) { $label = 'Downloaded Pack' }
     try {
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        Set-Status 'Downloading widget pack...'
-        Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing -TimeoutSec 60
-        $label = [System.IO.Path]::GetFileNameWithoutExtension(([Uri]$url).AbsolutePath)
-        if (-not $label) { $label = 'Downloaded Pack' }
-        $added = @(Install-WidgetArchive $file $label)
-        if ($added.Count) {
+        $job = Start-Job -ScriptBlock {
+            param($u, $f)
+            $ErrorActionPreference = 'Stop'
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            Invoke-WebRequest -Uri $u -OutFile $f -UseBasicParsing -TimeoutSec 90
+            if (-not (Test-Path -LiteralPath $f)) { throw 'download produced no file' }
+            return (Get-Item -LiteralPath $f).Length
+        } -ArgumentList $url, $file
+        $script:widgetDownload = [pscustomobject]@{
+            Job     = $job
+            File    = $file
+            Label   = $label
+            Url     = $url
+            Started = Get-Date
+        }
+        Set-Status 'Downloading widget pack in the background...'
+    } catch {
+        Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+        Set-Status ('Could not start the widget download: ' + $_.Exception.Message)
+    }
+}
+
+function Complete-WidgetDownload {
+    if (-not $script:widgetDownload) { return }
+    $download = $script:widgetDownload
+    $job = $download.Job
+    if (-not $job) { $script:widgetDownload = $null; return }
+    if ($job.State -notin @('Completed', 'Failed', 'Stopped')) {
+        if (((Get-Date) - $download.Started).TotalMinutes -ge 5) {
+            Stop-Job $job -ErrorAction SilentlyContinue
+            $script:widgetDownload = $null
+            Remove-Job $job -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $download.File -Force -ErrorAction SilentlyContinue
+            Set-Status 'Widget download timed out after 5 minutes'
+        }
+        return
+    }
+
+    try {
+        $output = Receive-Job $job 2>&1 | Out-String
+        if ($job.State -ne 'Completed') {
+            throw ("download did not complete ({0}) {1}" -f $job.State, $output.Trim())
+        }
+        if (-not (Test-Path -LiteralPath $download.File)) { throw 'download produced no file' }
+        if ((Get-Item -LiteralPath $download.File).Length -lt 64) { throw 'downloaded file is empty or truncated' }
+        $added = @(Install-WidgetArchive $download.File $download.Label)
+        if ($added.Count -gt 0) {
+            if (Get-Command Update-PackBox -ErrorAction SilentlyContinue) { Update-PackBox }
+            if ($PackStatus) { $PackStatus.Text = "downloaded $($added.Count) pack(s) - pick one and press LOAD" }
             Set-Status "Downloaded $($added.Count) widget pack(s). Pick one in the pack list and press LOAD."
-            Update-PackBox
         } else {
+            if ($PackStatus) { $PackStatus.Text = 'download finished, but no widget .ini files were found' }
             Set-Status 'Download finished, but no .ini files were found in the archive'
         }
     } catch {
-        Set-Status ('Download failed: ' + $_.Exception.Message)
+        if ($PackStatus) { $PackStatus.Text = 'download failed - see the status bar' }
+        Set-Status ('Widget download failed: ' + $_.Exception.Message)
     } finally {
-        Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+        Remove-Job $job -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $download.File -Force -ErrorAction SilentlyContinue
+        $script:widgetDownload = $null
     }
 }
 
@@ -466,10 +643,13 @@ function Load-WidgetPack($pack) {
     $iniPath = Join-Path (Join-Path $SkinsRoot $pack.folder) $pack.ini
     if (-not (Test-Path -LiteralPath $iniPath)) { Set-Status 'That pack folder is missing'; return }
     if (Get-Process Rainmeter -ErrorAction SilentlyContinue) {
-        & $RainmeterExe '!ActivateConfig' $pack.folder $pack.ini | Out-Null
+        Invoke-RainmeterCommand @('!ActivateConfig', $pack.folder, $pack.ini) | Out-Null
     } else {
         $ini = Join-Path $env:APPDATA 'Rainmeter\Rainmeter.ini'
-        try { Set-IniSectionValues $ini $pack.folder ([ordered]@{ Active = 1 }) } catch { }
+        try { Set-IniSectionValues $ini $pack.folder ([ordered]@{ Active = 1 }) } catch {
+            Set-Status ('Could not enable that pack in Rainmeter.ini: ' + $_.Exception.Message)
+            return
+        }
     }
     Set-Status "Loaded widget pack: $($pack.name)"
 }
@@ -627,9 +807,14 @@ Dim=$($t.dim)
 Muted=$($t.muted)
 Track=$($t.track)
 "@
-    [System.IO.File]::WriteAllText($PaletteFile, $inc, (New-Object System.Text.UTF8Encoding($false)))
+    try {
+        Write-Utf8FileAtomic -Path $PaletteFile -Content $inc
+    } catch {
+        Set-Status ('Widget theme file could not be written: ' + $_.Exception.Message)
+        return
+    }
     if (Get-Process Rainmeter -ErrorAction SilentlyContinue) {
-        & $RainmeterExe '!RefreshApp' | Out-Null
+        Invoke-RainmeterCommand @('!RefreshApp') | Out-Null
     }
     $script:App.theme = $name
     if ($name -eq 'Custom') {
@@ -834,7 +1019,13 @@ function Get-WallpaperPalette([string]$Path = '') {
                 panel  = @($pal.Panel)
                 hex    = $pal.Hex
             }
-            try { $obj | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $saveF -Encoding UTF8 } catch { }
+            try {
+                Write-JsonFileAtomic -Path $saveF -Data $obj -Depth 4
+            } catch {
+                if (Get-Command Set-Status -ErrorAction SilentlyContinue) {
+                    Set-Status ('Wallpaper palette cache could not be saved: ' + $_.Exception.Message)
+                }
+            }
             $pal | Add-Member -NotePropertyName Source -NotePropertyValue $src -Force
             return $pal
         }
@@ -961,7 +1152,7 @@ function Ensure-WallpaperCursors {
     try {
         & $CursorBuilder -Name 'Wallpaper' -InnerRgb $innerRgb -OuterRgb $outerRgb -BgRgb $bgRgb -Shapes 'Classic,Dot,Ring,Cross,Blade' -Quiet | Out-Null
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
-        Set-Content -LiteralPath $sigFile -Value $sig -Encoding ASCII
+        Write-Utf8FileAtomic -Path $sigFile -Content $sig -NoBackup
     } catch {
         Set-Status ('Cursor tint build failed: ' + $_.Exception.Message)
     }
@@ -1182,15 +1373,17 @@ function Get-CrosshairSettings {
         pump = $true; pumpScale = 1.34
         drawBrush = 4; customSize = 120; drawing = @()
     }
-    if (Test-Path -LiteralPath $CrosshairCfg) {
-        try {
-            $j = Get-Content $CrosshairCfg -Raw | ConvertFrom-Json
-            foreach ($k in @($d.Keys)) {
-                if ($null -ne $j.$k) { $d[$k] = $j.$k }
-            }
-        } catch { }
+    $loaded = Read-JsonFileWithRecovery -Path $CrosshairCfg
+    if ($null -ne $loaded.Data) {
+        $j = $loaded.Data
+        foreach ($k in @($d.Keys)) {
+            if ($null -ne $j.$k) { $d[$k] = $j.$k }
+        }
     }
-    $d
+    if ($loaded.MainError) {
+        $script:StartupWarnings += 'crosshair.json was unreadable; crosshair defaults were loaded.'
+    }
+    return $d
 }
 
 function Repair-FlattenedStroke($points) {
@@ -1239,27 +1432,24 @@ function Save-CrosshairSettings {
     }
     if ($strokesOut.Count -eq 0 -and -not $script:CrossDrawingDirty) {
         # A settings-only save (theme color, overlay start) must never erase a saved drawing
-        # that has not been loaded into memory yet. Recover it from disk instead.
-        try {
-            if (Test-Path -LiteralPath $CrosshairCfg) {
-                $savedCfg = Get-Content -LiteralPath $CrosshairCfg -Raw | ConvertFrom-Json
-                foreach ($st in @($savedCfg.drawing)) {
-                    if ($null -eq $st) { continue }
-                    $ptsOut = @()
-                    foreach ($p in @($st.points)) {
-                        if ($null -eq $p) { continue }
-                        $ptsOut += ,@([Math]::Round([double]$p[0], 4), [Math]::Round([double]$p[1], 4))
-                    }
-                    if ($ptsOut.Count) {
-                        $strokesOut += [pscustomobject]@{
-                            points = $ptsOut
-                            width  = [Math]::Round([double]$st.width, 4)
-                        }
-                    }
-                }
-                if ($strokesOut.Count) { $script:CrossStrokes = @($strokesOut) }
+        # that has not been loaded into memory yet. Recover it from the startup copy of the
+        # config instead of re-reading the file, so a transient read error cannot blank it.
+        foreach ($st in @($script:CrossCfg['drawing'])) {
+            if ($null -eq $st) { continue }
+            $ptsOut = @()
+            foreach ($p in @($st.points)) {
+                if ($null -eq $p) { continue }
+                $ptsOut += ,@([Math]::Round([double]$p[0], 4), [Math]::Round([double]$p[1], 4))
             }
-        } catch { }
+            if ($ptsOut.Count) { $ptsOut = Repair-FlattenedStroke $ptsOut }
+            if ($ptsOut.Count) {
+                $strokesOut += [pscustomobject]@{
+                    points = $ptsOut
+                    width  = [Math]::Round([double]$st.width, 4)
+                }
+            }
+        }
+        if ($strokesOut.Count) { $script:CrossStrokes = @($strokesOut) }
     }
     $style = [string]$CrossStyleBox.SelectedItem
     if (-not $style) { $style = 'Cross' }
@@ -1279,9 +1469,16 @@ function Save-CrosshairSettings {
         customSize = $customSize
         drawing    = $strokesOut
     }
-    $s | ConvertTo-Json -Depth 8 | Set-Content $CrosshairCfg -Encoding UTF8
-    $script:CrossCfg = $s
-    $script:CrossDrawingDirty = $false
+    try {
+        Write-JsonFileAtomic -Path $CrosshairCfg -Data $s -Depth 8
+        $script:CrossCfg = $s
+        $script:CrossDrawingDirty = $false
+    } catch {
+        if ($CrossDrawStatus) { $CrossDrawStatus.Text = 'crosshair could not be saved: ' + $_.Exception.Message }
+        if (Get-Command Set-Status -ErrorAction SilentlyContinue) {
+            Set-Status ('Crosshair settings could not be saved: ' + $_.Exception.Message)
+        }
+    }
 }
 
 function Set-CrosshairColor([string]$hex) {
@@ -1683,28 +1880,78 @@ function Set-StartSuggestions([bool]$clean) {
 }
 
 function Set-TtbAccent([string]$accent) {
-    if (-not (Test-Path $TtbSettings)) { return }
-    $t = [System.IO.File]::ReadAllText($TtbSettings)
-    $new = $t -replace '("desktop_appearance"\s*:\s*\{[^}]*?"accent"\s*:\s*)"[a-z]+"', ('$1"' + $accent + '"')
-    [System.IO.File]::WriteAllText($TtbSettings, $new, (New-Object System.Text.UTF8Encoding($false)))
-    Get-Process TranslucentTB -ErrorAction SilentlyContinue | Stop-Process -Force
-    Start-Sleep -Milliseconds 700
-    Start-Process $TtbApp
-    Start-Sleep -Seconds 2
+    if (-not $script:TranslucentTb.Found) {
+        Set-Status 'TranslucentTB is not installed - taskbar appearance controls are unavailable'
+        return $false
+    }
+    if (-not $TtbSettings -or -not (Test-Path -LiteralPath $TtbSettings)) {
+        Set-Status 'TranslucentTB is installed, but its settings file was not found; taskbar controls are unavailable'
+        return $false
+    }
+    try {
+        $text = [System.IO.File]::ReadAllText($TtbSettings)
+        $updated = $text -replace '("desktop_appearance"\s*:\s*\{[^}]*?"accent"\s*:\s*)"[a-z]+"', ('$1"' + $accent + '"')
+        if ($updated -eq $text) {
+            throw 'the settings file does not contain a desktop_appearance accent value'
+        }
+        Write-Utf8FileAtomic -Path $TtbSettings -Content $updated
+        Stop-TranslucentTb | Out-Null
+        Start-Sleep -Milliseconds 600
+        if ($TtbApp) { Start-Process $TtbApp }
+        $running = $false
+        for ($i = 0; $i -lt 20; $i++) {
+            Start-Sleep -Milliseconds 250
+            if (@(Get-TranslucentTbProcesses).Count -gt 0) { $running = $true; break }
+        }
+        if (-not $running) {
+            throw 'TranslucentTB did not restart; the setting is saved and will apply the next time it launches'
+        }
+        return $true
+    } catch {
+        Set-Status ('Taskbar change failed: ' + $_.Exception.Message)
+        return $false
+    }
 }
 
 function Enable-TaskbarBlur {
-    if (-not (Get-Process TranslucentTB -ErrorAction SilentlyContinue)) {
-        Start-Process $TtbApp
-        Start-Sleep -Seconds 3
+    if (-not $script:TranslucentTb.Found) {
+        Set-Status 'TranslucentTB is not installed - install it from the System page first'
+        return
     }
-    Set-TtbAccent 'blur'
-    Set-Status 'Taskbar blur on'
+    if (@(Get-TranslucentTbProcesses).Count -eq 0) {
+        if (-not $TtbApp) {
+            Set-Status 'TranslucentTB is not available - taskbar controls are disabled'
+            return
+        }
+        Start-Process $TtbApp
+        for ($i = 0; $i -lt 20; $i++) {
+            Start-Sleep -Milliseconds 250
+            if (@(Get-TranslucentTbProcesses).Count -gt 0) { break }
+        }
+        if (@(Get-TranslucentTbProcesses).Count -eq 0) {
+            Set-Status 'TranslucentTB did not start - taskbar was not changed'
+            return
+        }
+    }
+    if (Set-TtbAccent 'blur') { Set-Status 'Taskbar blur on' }
 }
 
 function Disable-Taskbar {
-    Get-Process TranslucentTB -ErrorAction SilentlyContinue | Stop-Process -Force
-    Set-Status 'Taskbar back to Windows default'
+    if (-not $script:TranslucentTb.Found) {
+        Set-Status 'TranslucentTB is not installed; the taskbar is already Windows default'
+        return
+    }
+    $stopped = Stop-TranslucentTb
+    if ($stopped -eq 0) {
+        Set-Status 'TranslucentTB was not running; the taskbar is already Windows default'
+        return
+    }
+    Start-Sleep -Milliseconds 500
+    if (@(Get-TranslucentTbProcesses).Count -gt 0) {
+        Set-Status 'TranslucentTB could not be stopped; the taskbar was not changed'
+    } else {
+        Set-Status 'Taskbar back to Windows default'
+    }
 }
 
 function Restart-Explorer {
@@ -1717,14 +1964,22 @@ function Restart-Explorer {
 }
 
 function Use-OldWallpaper {
-    if (Get-Process Lively -ErrorAction SilentlyContinue) { & $LivelyExe closewp --monitor -1 | Out-Null }
-    if (Test-Path $OldWall) {
+    if (@(Get-Process Lively -ErrorAction SilentlyContinue).Count -gt 0) { Invoke-LivelyCommand @('closewp', '--monitor', '-1') | Out-Null }
+    if (-not (Test-Path -LiteralPath $OldWall)) {
+        Set-Status 'The original wallpaper backup is missing - no change was made'
+        return $false
+    }
+    try {
         $k = 'HKCU:\Control Panel\Desktop'
         Set-ItemProperty $k -Name Wallpaper -Value $OldWall
         Set-ItemProperty $k -Name WallpaperStyle -Value '2'
         Set-ItemProperty $k -Name TileWallpaper -Value '0'
         [Ts.Native]::SystemParametersInfo(0x0014, 0, $OldWall, 3) | Out-Null
         Set-Status 'Old blue mountain wallpaper restored'
+        return $true
+    } catch {
+        Set-Status ('Could not restore the original wallpaper: ' + $_.Exception.Message)
+        return $false
     }
 }
 
@@ -1750,6 +2005,7 @@ function Show-CarScene {
     $script:jobId = 'night-city-jdm'
     try {
         $script:job = Start-Job -FilePath $CarBuilder
+        $script:jobStartedAt = Get-Date
     } catch {
         $script:busy = $false
         $BusyBar.Visibility = 'Collapsed'
@@ -1793,7 +2049,7 @@ function Set-PhotoWallpaper([string]$path) {
             Copy-Item -LiteralPath $path -Destination $dest -Force
         }
         if (Get-Process Lively -ErrorAction SilentlyContinue) {
-            & $LivelyExe closewp --monitor -1 | Out-Null
+            Invoke-LivelyCommand @('closewp', '--monitor', '-1') | Out-Null
             Start-Sleep -Milliseconds 700
         }
         $k = 'HKCU:\Control Panel\Desktop'
@@ -1801,14 +2057,15 @@ function Set-PhotoWallpaper([string]$path) {
         Set-ItemProperty $k -Name WallpaperStyle -Value '10'
         Set-ItemProperty $k -Name TileWallpaper -Value '0'
         [Ts.Native]::SystemParametersInfo(0x0014, 0, $dest, 3) | Out-Null
-        @{
+        $applied = @{
             id        = 'photo'
             title     = [System.IO.Path]::GetFileNameWithoutExtension($dest)
             kind      = 'photo'
             source    = $dest
             library   = ''
             appliedAt = (Get-Date).ToString('s')
-        } | ConvertTo-Json | Set-Content (Join-Path $Root 'last-applied.json') -Encoding UTF8
+        }
+        Write-JsonFileAtomic -Path (Join-Path $Root 'last-applied.json') -Data $applied -Depth 4
         if ($AutoTheme -and $AutoTheme.IsChecked) { Set-ThemeFromThumbnail $dest }
         if ($CustomStatus) { $CustomStatus.Text = "photo applied: $([System.IO.Path]::GetFileName($dest))" }
         Set-Status 'Photo background applied - the wallpaper was not tinted'
@@ -1836,6 +2093,7 @@ function Start-CustomLinkWallpaper {
     Set-Status "Downloading YouTube link at 1080p ($label), building a loop..."
     try {
         $script:job = Start-Job -FilePath $Builder -ArgumentList $id, $max
+        $script:jobStartedAt = Get-Date
     } catch {
         $script:busy = $false
         $BusyBar.Visibility = 'Collapsed'
@@ -1866,6 +2124,7 @@ function Start-LocalVideoWallpaper {
             param($b, $p, $m)
             & $b -LocalPath $p -MaxSeconds $m
         } -ArgumentList $builder, $path, $max
+        $script:jobStartedAt = Get-Date
     } catch {
         $script:busy = $false
         $BusyBar.Visibility = 'Collapsed'
@@ -3391,6 +3650,9 @@ $script:job = $null
 $script:jobKind = ''
 $script:jobTitle = ''
 $script:jobId = ''
+$script:jobStartedAt = $null
+$script:jobTimeoutMinutes = 45
+$script:widgetDownload = $null
 $script:CrossStrokes = @()
 $script:CrossDrawingDirty = $false
 $script:CrossDrawingMode = $false
@@ -3410,20 +3672,34 @@ $script:gridTimer = $null
 $script:CrossCfg = Get-CrosshairSettings
 try {
     foreach ($cs in @($script:CrossCfg['drawing'])) {
+        if ($null -eq $cs) { continue }
         $pts = @()
-        foreach ($p in @($cs.points)) { $pts += ,@([double]$p[0], [double]$p[1]) }
+        foreach ($p in @($cs.points)) {
+            if ($null -eq $p) { continue }
+            $pts += ,@([double]$p[0], [double]$p[1])
+        }
         if ($pts.Count) { $pts = Repair-FlattenedStroke $pts }
         if ($pts.Count) { $script:CrossStrokes += [pscustomobject]@{ points = $pts; width = [double]$cs.width } }
     }
-} catch { }
+} catch {
+    $script:StartupWarnings += 'The saved crosshair drawing was malformed and could not be loaded; the file was left unchanged.'
+}
 $savedCursorDrawing = Join-Path $Root 'custom-cursor.json'
-if (Test-Path -LiteralPath $savedCursorDrawing) {
+$loadedCursor = Read-JsonFileWithRecovery -Path $savedCursorDrawing
+if ($loadedCursor.MainError) {
+    $script:StartupWarnings += 'custom-cursor.json was unreadable; the original was backed up and the drawing started empty.'
+}
+if ($null -ne $loadedCursor.Data) {
     try {
-        $jc = Get-Content -LiteralPath $savedCursorDrawing -Raw | ConvertFrom-Json
+        $jc = $loadedCursor.Data
         $loaded = @()
         foreach ($cs in @($jc.strokes)) {
+            if ($null -eq $cs) { continue }
             $pts = @()
-            foreach ($p in @($cs.points)) { $pts += ,@([double]$p[0], [double]$p[1]) }
+            foreach ($p in @($cs.points)) {
+                if ($null -eq $p) { continue }
+                $pts += ,@([double]$p[0], [double]$p[1])
+            }
             if ($pts.Count) { $pts = Repair-FlattenedStroke $pts }
             if ($pts.Count) { $loaded += [pscustomobject]@{ points = $pts; width = [double]$cs.width } }
         }
@@ -3434,7 +3710,9 @@ if (Test-Path -LiteralPath $savedCursorDrawing) {
                 [Math]::Min(1.0, [Math]::Max(0.0, [double]$jc.hotspot[1]))
             )
         }
-    } catch { }
+    } catch {
+        $script:StartupWarnings += 'The saved cursor drawing was malformed and could not be loaded; the file was left unchanged.'
+    }
 }
 foreach ($s in @('Cross', 'Dot', 'Circle', 'T', 'X', 'Custom')) { $CrossStyleBox.Items.Add($s) | Out-Null }
 $style = [string]$script:CrossCfg['style']
@@ -3768,6 +4046,7 @@ function Start-WallpaperBuild($it) {
         $taskSeconds = 0
         if ($null -ne $it.maxSeconds) { $taskSeconds = [int]$it.maxSeconds }
         $script:job = Start-Job -FilePath $script:Builder -ArgumentList $it.id, $taskSeconds
+        $script:jobStartedAt = Get-Date
     } catch {
         $script:busy = $false
         $BusyBar.Visibility = 'Collapsed'
@@ -3785,6 +4064,7 @@ function Start-WallpaperDownload($it) {
     Set-Status "Downloading 1080p: $($it.title)"
     try {
         $script:job = Start-Job -FilePath $script:Downloader -ArgumentList $it.id
+        $script:jobStartedAt = Get-Date
     } catch {
         $script:busy = $false
         $BusyBar.Visibility = 'Collapsed'
@@ -3920,10 +4200,10 @@ $BtnPackZip.Add_Click({
     if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
         $added = @(Install-WidgetArchive $dlg.FileName)
         Update-PackBox
-        $PackStatus.Text = "imported $($added.Count) pack(s)"
+        $PackStatus.Text = if ($added.Count -gt 0) { "imported $($added.Count) pack(s)" } else { 'no packs imported - see the status bar for the reason' }
     }
 })
-$BtnPackDownload.Add_Click({ Download-WidgetPack; Update-PackBox; $PackStatus.Text = 'download finished - pick the new pack and press LOAD' })
+$BtnPackDownload.Add_Click({ Download-WidgetPack })
 $BtnPackOpen.Add_Click({ Start-Process explorer $SkinsRoot })
 
 # ---------------- tabs ----------------
@@ -4631,8 +4911,13 @@ function Save-CursorDrawingFile {
         hotspot   = @([Math]::Round([double]$script:CursorHotspot[0], 4), [Math]::Round([double]$script:CursorHotspot[1], 4))
         brushBase = 64
     }
-    $json = $obj | ConvertTo-Json -Depth 8
-    [System.IO.File]::WriteAllText((Join-Path $Root 'custom-cursor.json'), $json, (New-Object System.Text.UTF8Encoding($false)))
+    try {
+        Write-JsonFileAtomic -Path (Join-Path $Root 'custom-cursor.json') -Data $obj -Depth 8
+        return $true
+    } catch {
+        Set-Status ('Cursor drawing could not be saved: ' + $_.Exception.Message)
+        return $false
+    }
 }
 
 $CurDrawBrush.Add_ValueChanged({ $CurDrawBrushVal.Text = [string][int]$CurDrawBrush.Value })
@@ -4739,7 +5024,10 @@ $BtnCurBuild.Add_Click({
         Set-Status 'Cursor builder missing'
         return
     }
-    Save-CursorDrawingFile
+    if (-not (Save-CursorDrawingFile)) {
+        $CurDrawStatus.Text = 'drawing could not be saved - build cancelled'
+        return
+    }
     $theme = $WidgetThemes[$script:App.theme]
     if (-not $theme) { $theme = $WidgetThemes['Crimson'] }
     $inner = @(([string]$theme.gold) -split ',')
@@ -4853,8 +5141,13 @@ function Refresh-SystemUi {
     $look = Get-Look
     $DarkCheck.IsChecked = $look.Dark
     $TransCheck.IsChecked = $look.Transparent
-    $ttb = [bool](Get-Process TranslucentTB -ErrorAction SilentlyContinue)
-    $TtbStatus.Text = if ($ttb) { 'TranslucentTB is running' } else { 'TranslucentTB is off — taskbar is Windows default' }
+    $TtbStatus.Text = if (-not $script:TranslucentTb.Found) {
+        'TranslucentTB is not installed — taskbar appearance controls are unavailable'
+    } elseif (@(Get-TranslucentTbProcesses).Count -gt 0) {
+        'TranslucentTB is running'
+    } else {
+        'TranslucentTB is off — taskbar is Windows default'
+    }
     $StartAccentChk.IsChecked = [bool]$script:App.startAccent
     $StartStatus.Text = if ($script:App.startAccent) { "Accent follows $($script:App.theme)" } else { 'Accent matching off - Windows accent left unchanged' }
     Update-ThemeButtons
@@ -4865,43 +5158,83 @@ $BtnApplyLook.Add_Click({ Apply-Look ([bool]$DarkCheck.IsChecked) ([bool]$TransC
 $BtnRestartExp.Add_Click({ Restart-Explorer })
 $BtnBlur.Add_Click({ Enable-TaskbarBlur; Refresh-SystemUi })
 $BtnTaskbarOff.Add_Click({ Disable-Taskbar; Refresh-SystemUi })
-$BtnOldBg.Add_Click({ Use-OldWallpaper; Set-Status 'Old blue mountain wallpaper restored' })
-$BtnOldBg2.Add_Click({ Use-OldWallpaper; Set-Status 'Old blue mountain wallpaper restored' })
+$BtnOldBg.Add_Click({ Use-OldWallpaper })
+$BtnOldBg2.Add_Click({ Use-OldWallpaper })
 $BtnCarScene.Add_Click({ Show-CarScene })
 $BtnMatchPalette.Add_Click({ Match-WallpaperPalette })
 $BtnDownloads.Add_Click({ $d = Join-Path $MavuikaRoot 'Downloads'; New-Item -ItemType Directory -Force -Path $d | Out-Null; Start-Process explorer $d })
-$BtnOpenLively.Add_Click({ if (Test-Path $LivelyExe) { Start-Process $LivelyExe } })
+$BtnOpenLively.Add_Click({ Open-Lively })
 
 # ---------------- job poll ----------------
 $script:poll = New-Object System.Windows.Threading.DispatcherTimer
 $script:poll.Interval = [TimeSpan]::FromSeconds(1)
 $script:poll.Add_Tick({
+    Complete-WidgetDownload
     if (-not $script:job) { return }
+
     $state = $script:job.State
-    if ($state -notin @('Completed', 'Failed', 'Stopped')) { return }
+    $timedOut = $false
+    if ($state -notin @('Completed', 'Failed', 'Stopped')) {
+        if (-not $script:jobStartedAt) { $script:jobStartedAt = Get-Date }
+        $elapsed = (Get-Date) - $script:jobStartedAt
+        if ($elapsed.TotalMinutes -ge $script:jobTimeoutMinutes) {
+            Stop-Job $script:job -ErrorAction SilentlyContinue
+            $timedOut = $true
+            $state = 'Stopped'
+        } else {
+            $BusyBar.ToolTip = "$($script:jobTitle) - running for $([int]$elapsed.TotalSeconds)s"
+            return
+        }
+    }
+
+    $startedAt = $script:jobStartedAt
     $out = Receive-Job $script:job 2>&1 | Out-String
-    $ok = ($state -eq 'Completed')
-    Add-Content $JobLog ("[{0}] {1} {2} :: {3}`r`n{4}" -f (Get-Date -Format 'HH:mm:ss'), $script:jobKind, $script:jobTitle, $state, $out)
+    if ($out.Length -gt 12000) { $out = $out.Substring($out.Length - 12000) }
+    $ok = ($state -eq 'Completed' -and -not $timedOut)
+    $failure = if ($timedOut) { "timed out after $($script:jobTimeoutMinutes) minutes" } else { '' }
+    Add-Content $JobLog ("[{0}] {1} {2} :: {3}{4}`r`n{5}" -f (Get-Date -Format 'HH:mm:ss'), $script:jobKind, $script:jobTitle, $state, $(if ($timedOut) { ' (timeout)' } else { '' }), $out)
     $script:job | Remove-Job -Force -ErrorAction SilentlyContinue
     $script:job = $null
+    $script:jobStartedAt = $null
     $script:busy = $false
     $BusyBar.Visibility = 'Collapsed'
+    $BusyBar.ToolTip = $null
+
+    $applied = $null
+    if ($script:jobKind -in @('car', 'wall', 'customwall', 'localwall')) {
+        try {
+            $applied = Get-Content (Join-Path $Root 'last-applied.json') -Raw | ConvertFrom-Json
+        } catch {
+            $failure = 'the builder finished but did not write last-applied.json'
+        }
+        $confirmed = $false
+        if ($applied -and $applied.appliedAt -and $startedAt) {
+            try {
+                $appliedAt = [datetime]::Parse([string]$applied.appliedAt)
+                if ($appliedAt -ge $startedAt.AddSeconds(-2)) { $confirmed = $true }
+            } catch { }
+        }
+        if ($ok -and -not $confirmed) {
+            $ok = $false
+            if (-not $failure) { $failure = 'the builder finished without confirming that the wallpaper was applied' }
+        }
+    }
+
     if ($ok) {
         if ($script:jobKind -eq 'car') {
-            if ($AutoTheme.IsChecked) {
-                $thumb = Join-Path $env:LOCALAPPDATA 'Lively Wallpaper\Library\wallpapers\teshii-night-city-jdm\thumbnail.jpg'
-                Set-ThemeFromThumbnail $thumb
+            if ($AutoTheme.IsChecked -and $applied) {
+                $thumb = Join-Path ([string]$applied.library) 'thumbnail.jpg'
+                if (Test-Path -LiteralPath $thumb) { Set-ThemeFromThumbnail $thumb }
             }
             Set-Status 'Rain City JDM scene applied to Lively'
         }
         elseif ($script:jobKind -in @('wall', 'customwall', 'localwall')) {
             $title = $script:jobTitle
             $thumb = $null
-            try {
-                $la = Get-Content (Join-Path $Root 'last-applied.json') -Raw | ConvertFrom-Json
-                if ($la.title) { $title = [string]$la.title }
-                if ($la.library) { $thumb = Join-Path ([string]$la.library) 'thumbnail.jpg' }
-            } catch { }
+            if ($applied) {
+                if ($applied.title) { $title = [string]$applied.title }
+                if ($applied.library) { $thumb = Join-Path ([string]$applied.library) 'thumbnail.jpg' }
+            }
             if ($AutoTheme.IsChecked -and $thumb -and (Test-Path -LiteralPath $thumb)) {
                 Set-ThemeFromThumbnail $thumb
             }
@@ -4913,10 +5246,13 @@ $script:poll.Add_Tick({
             Set-Status "Downloaded: $($script:jobTitle) → Downloads"
         }
     } else {
+        $detail = ($out -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 1)
+        if ($detail -and $detail.Length -gt 160) { $detail = $detail.Substring(0, 160) + '...' }
+        if (-not $failure) { $failure = if ($detail) { $detail } else { 'see jobs.log for the builder output' } }
         if ($CustomStatus -and $script:jobKind -in @('customwall', 'localwall')) {
             $CustomStatus.Text = 'background build failed - check Documents\Teshii\jobs.log'
         }
-        Set-Status "Job failed: $($script:jobTitle) - see Documents\Teshii\jobs.log"
+        Set-Status "Job failed: $($script:jobTitle) - $failure"
     }
 })
 $script:poll.Start()
@@ -4944,6 +5280,39 @@ $script:paletteWatch.Add_Tick({
     } catch { }
 })
 $script:paletteWatch.Start()
+
+$win.Add_Closed({
+    foreach ($timer in @($script:poll, $script:paletteWatch)) {
+        if ($timer) { try { $timer.Stop() } catch { } }
+    }
+    if ($script:widgetDownload) {
+        $download = $script:widgetDownload
+        try { Stop-Job $download.Job -ErrorAction SilentlyContinue } catch { }
+        try { Remove-Job $download.Job -Force -ErrorAction SilentlyContinue } catch { }
+        Remove-Item -LiteralPath $download.File -Force -ErrorAction SilentlyContinue
+        $script:widgetDownload = $null
+    }
+    if ($script:job) {
+        try { Stop-Job $script:job -ErrorAction SilentlyContinue } catch { }
+        try { Remove-Job $script:job -Force -ErrorAction SilentlyContinue } catch { }
+        $script:job = $null
+    }
+    if ($script:SingleInstanceMutex) {
+        try { $script:SingleInstanceMutex.ReleaseMutex() } catch { }
+        try { $script:SingleInstanceMutex.Dispose() } catch { }
+        $script:SingleInstanceMutex = $null
+    }
+})
+
+if ($script:StartupWarnings.Count -gt 0) {
+    foreach ($warning in $script:StartupWarnings) {
+        try {
+            ("[{0}] startup: {1}" -f (Get-Date -Format 's'), $warning) |
+                Add-Content -LiteralPath (Join-Path $Root 'studio.log') -ErrorAction SilentlyContinue
+        } catch { }
+    }
+    Set-Status ([string]$script:StartupWarnings[0])
+}
 
 if ($Test) {
     $win.Close()

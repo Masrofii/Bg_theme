@@ -8,6 +8,9 @@ $ErrorActionPreference = 'Stop'
 $Docs = [Environment]::GetFolderPath('MyDocuments')
 if (-not $Docs) { $Docs = Join-Path $env:USERPROFILE 'Documents' }
 $Root = Join-Path $Docs 'Teshii'
+$StorageLib = Join-Path $PSScriptRoot 'Teshii.Storage.ps1'
+if (-not (Test-Path -LiteralPath $StorageLib)) { throw 'Teshii.Storage.ps1 is missing next to Build-CarWallpaper.ps1' }
+. $StorageLib
 $Source = Join-Path $Root 'setup-assets\wallpapers\night-city-jdm'
 if (-not (Test-Path -LiteralPath (Join-Path $Source 'index.html'))) {
     $Source = Join-Path $PSScriptRoot 'setup-assets\wallpapers\night-city-jdm'
@@ -17,7 +20,6 @@ if (-not (Test-Path -LiteralPath (Join-Path $Source 'index.html'))) {
 }
 
 $Library = Join-Path $env:LOCALAPPDATA 'Lively Wallpaper\Library\wallpapers\teshii-night-city-jdm'
-$LivelyExe = Join-Path $env:LOCALAPPDATA 'Programs\Lively Wallpaper\Lively.exe'
 $LastApplied = Join-Path $Root 'last-applied.json'
 $LogFile = Join-Path $Root 'build.log'
 
@@ -278,10 +280,16 @@ if ($ThumbnailOnly) {
 
 New-Item -ItemType Directory -Force -Path $Library | Out-Null
 Copy-Item -Path (Join-Path $Source '*') -Destination $Library -Recurse -Force
+if (-not (Test-Path -LiteralPath (Join-Path $Library 'index.html'))) {
+    throw 'The night-city scene did not copy correctly (index.html is missing).'
+}
 
 $thumb = Join-Path $Library 'thumbnail.jpg'
 if (-not (Test-Path -LiteralPath $thumb)) {
     Write-SceneThumbnail $thumb
+}
+if (-not (Test-Path -LiteralPath $thumb) -or (Get-Item -LiteralPath $thumb).Length -lt 1024) {
+    throw 'The scene thumbnail could not be generated.'
 }
 
 $info = [ordered]@{
@@ -300,8 +308,7 @@ $info = [ordered]@{
     Tags       = @('car', 'jdm', 'rain', 'neon', 'night', 'teshii')
     Version    = 1
 }
-$utf8 = New-Object System.Text.UTF8Encoding($false)
-[System.IO.File]::WriteAllText((Join-Path $Library 'LivelyInfo.json'), ($info | ConvertTo-Json -Depth 4), $utf8)
+Write-JsonFileAtomic -Path (Join-Path $Library 'LivelyInfo.json') -Data $info -Depth 4
 
 $palette = [ordered]@{
     red   = '34,211,238,255'
@@ -311,24 +318,41 @@ $palette = [ordered]@{
     dot   = '#22D3EE'
     label = 'Night city neon'
 }
-[System.IO.File]::WriteAllText((Join-Path $Library 'palette.json'), ($palette | ConvertTo-Json), $utf8)
+Write-JsonFileAtomic -Path (Join-Path $Library 'palette.json') -Data $palette -Depth 4
 
 if ($NoApply) {
     Write-BuildLog 'scene staged without applying'
     return
 }
 
-if (-not (Get-Process Lively -ErrorAction SilentlyContinue)) {
-    if (Test-Path -LiteralPath $LivelyExe) {
-        Start-Process -FilePath $LivelyExe
-        Start-Sleep -Seconds 3
+$lively = Get-LivelyInstall
+if (-not $lively.Found -or -not $lively.Exe) {
+    throw 'Lively Wallpaper is not installed or its executable could not be found. The scene was staged but was not applied.'
+}
+if (@(Get-Process Lively -ErrorAction SilentlyContinue).Count -eq 0) {
+    Start-Process -FilePath $lively.LaunchTarget
+    for ($i = 0; $i -lt 24; $i++) {
+        Start-Sleep -Milliseconds 250
+        if (@(Get-Process Lively -ErrorAction SilentlyContinue).Count -gt 0) { break }
+    }
+    if (@(Get-Process Lively -ErrorAction SilentlyContinue).Count -eq 0) {
+        throw 'Lively did not start. The scene was staged but was not applied.'
     }
 }
 
 Write-BuildLog 'applying night city JDM scene...'
-& $LivelyExe setwp --file $Library
+& $lively.Exe setwp --file $Library
+$applyCode = $LASTEXITCODE
+if ($applyCode -ne 0) {
+    Start-Sleep -Seconds 1
+    & $lively.Exe setwp --file $Library
+    $applyCode = $LASTEXITCODE
+}
+if ($applyCode -ne 0) {
+    throw "Lively refused the scene (setwp exit $applyCode). The previous wallpaper was left alone."
+}
 Start-Sleep -Seconds 2
-& $LivelyExe --showApp false 2>$null | Out-Null
+try { & $lively.Exe --showApp false 2>$null | Out-Null } catch { }
 Start-Sleep -Milliseconds 500
 
 $last = [ordered]@{
@@ -339,5 +363,5 @@ $last = [ordered]@{
     appliedAt = (Get-Date).ToString('s')
     palette   = $palette
 }
-[System.IO.File]::WriteAllText($LastApplied, ($last | ConvertTo-Json -Depth 5), $utf8)
+Write-JsonFileAtomic -Path $LastApplied -Data $last -Depth 5
 Write-BuildLog 'night city JDM applied'
