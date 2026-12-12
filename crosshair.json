@@ -1,0 +1,16 @@
+﻿{
+    "style":  "Cross",
+    "color":  "#F84F62",
+    "size":  5,
+    "thickness":  2,
+    "gap":  6,
+    "opacity":  90,
+    "outline":  true,
+    "pump":  true,
+    "pumpScale":  1.34,
+    "drawBrush":  4,
+    "customSize":  120,
+    "drawing":  [
+
+                ]
+}

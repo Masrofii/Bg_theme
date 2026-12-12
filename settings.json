@@ -1,0 +1,14 @@
+﻿{
+    "startAccent":  true,
+    "autoCrosshair":  true,
+    "cursor":  "Wallpaper",
+    "cursorShape":  "Classic",
+    "customPalette":  {
+                          "red":  "248,79,98,255",
+                          "gold":  "232,191,196,255",
+                          "panel":  "24,7,9,188"
+                      },
+    "autoCursor":  true,
+    "theme":  "Wallpaper",
+    "autoTheme":  true
+}

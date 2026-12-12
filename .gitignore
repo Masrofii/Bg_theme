@@ -1,0 +1,12 @@
+# logs and runtime state
+*.log
+*.pid
+*.bak
+*.part
+
+# downloaded wallpaper cache (large, regenerable)
+/Wallpapers/
+
+# Windows clutter
+Thumbs.db
+desktop.ini

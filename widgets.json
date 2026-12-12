@@ -1,0 +1,22 @@
+﻿{
+    "enabled":  [
+                    "System",
+                    "Player",
+                    "Visualizer",
+                    "Clock"
+                ],
+    "style":  "Signature",
+    "corner":  12,
+    "opacity":  74,
+    "hideTags":  false,
+    "hideAccent":  false,
+    "fontUI":  "Segoe UI",
+    "fontDisplay":  "Bahnschrift",
+    "clockFormat":  "24h",
+    "dateFormat":  "long",
+    "systemDrive":  "C:",
+    "dataDrive":  "D:",
+    "notes":  "Double-click the Notes widget to open notes.txt. Change colors, shape, fonts and every widget from Teshii Studio.",
+    "countdownTarget":  "2027-01-01",
+    "countdownLabel":  "New Year"
+}
