@@ -56,8 +56,8 @@ function Invoke-RainmeterCommand {
 function Invoke-LivelyCommand {
     param([string[]]$CommandArgs)
     if (-not $LivelyExe -or -not (Test-Path -LiteralPath $LivelyExe)) { return $false }
-    & $LivelyExe @CommandArgs | Out-Null
-    return ($LASTEXITCODE -eq 0)
+    $result = Invoke-LivelyCli -Exe $LivelyExe -Arguments $CommandArgs -TimeoutSeconds 30
+    return ($result.ExitCode -eq 0)
 }
 
 function Open-Lively {

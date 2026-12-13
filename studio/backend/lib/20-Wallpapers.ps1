@@ -400,7 +400,7 @@ function Set-PhotoWallpaperValue([string]$Path, [string]$Id, [string]$Title) {
     if (Test-ProcessName 'Lively') {
         $lively = Get-LivelyInstall
         if ($lively.Found -and $lively.Exe) {
-            & $lively.Exe closewp --monitor -1 2>$null | Out-Null
+            [void](Invoke-LivelyCli -Exe $lively.Exe -Arguments @('closewp', '--monitor', '-1') -TimeoutSeconds 30)
             Start-Sleep -Milliseconds 700
         }
     }

@@ -50,6 +50,13 @@ Each entry is based on the checked-out code, not on an old report. "Before" refe
 **Fix:** every apply now captures and writes a fresh journal before touching HKCU, so one apply is undone by one previous restore. The readback/rollback path is unchanged.  
 **Regression:** Wallpaper → Mono → previous restored `Arrow`, `Hand` and `Teshii Wallpaper` exactly, with `verified=true` on apply. `p3-cursor-apply-fixed.json`.
 
+### BUG-029 — Every video wallpaper apply failed before verification because Lively writes its banner to stderr
+
+**Severity:** P1 (video wallpapers unusable from the backend)  
+**Evidence:** `wallpaper_apply` for a ready Lively project returned `ok=false` with the error text `Lively 1.0.0+6860a4093fc50058c4815908658a4391c4449935`. The backend runs with `$ErrorActionPreference='Stop'`; `& $LivelyExe setwp ...` turned Lively's stderr version banner into a `NativeCommandError`, aborting before the layout verification. A second issue: a cold-started Lively reports its process before WorkerW is ready, so `setwp` can exit 0 and do nothing.  
+**Fix:** add `Invoke-LivelyCli`, which runs the CLI through `System.Diagnostics.Process` with redirected stdout/stderr and a timeout; retry `setwp` with 10-second verification windows instead of one 75-second window; treat layout verification as the source of truth even when the CLI exit code is nonzero; use the helper for rollback and `closewp`, including the legacy Studio path.  
+**Regression:** live apply of `6-dx1nmEMto` returned `verified=true` in ~10 s, `WallpaperLayout.json` listed `teshii-6-dx1nmEMto` on monitor 1 at 1920×1080, and `last-applied.json` recorded the YouTube project. Restoring `sample-alpine-dusk` cleared the layout and set both the registry and `SPI_GETDESKWALLPAPER` back to the photo. Lively was stopped because it was not running before the test. `p3-video-wallpaper-fixed.json`.
+
 
 ### BUG-018 — TranslucentTB JSON replacement could corrupt the next digit
 
@@ -249,7 +256,7 @@ Converted settings, widgets, widget packs, crosshair, custom cursor, notes, Rain
 
 | ID | Severity | Finding | Status |
 |---|---|---|---|
-| OPEN-001 | P0 | Real Lively live apply/restore was not re-run in this slice; only `-NoApply` media builds and `setwp` exit handling are verified. | `[TODO]` controlled live test |
+| OPEN-001 | P0 | Real Lively live apply/restore was not re-run in this slice; only `-NoApply` media builds and `setwp` exit handling are verified. | `[DONE]` live apply/restore verified after the BUG-029 CLI fix; evidence `p3-video-wallpaper-fixed.json`. |
 | OPEN-002 | P1 | FFmpeg progress is not parsed and there is no per-job cancel action. | `[TODO]` |
 | OPEN-003 | P1 | Failed apply has no rollback to the previous wallpaper; it only avoids overwriting `last-applied.json` and reports failure. | `[TODO]` |
 | OPEN-004 | P1 | PSScriptAnalyzer static check. | `[DONE]` 1.25.0 run: 0 errors, 336 warnings; warning debt remains. |

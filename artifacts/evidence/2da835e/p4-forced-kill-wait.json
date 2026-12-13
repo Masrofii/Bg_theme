@@ -1,0 +1,72 @@
+﻿{
+    "startedAt":  "2026-12-13T20:20:00.1108677+03:00",
+    "reserved":  {
+                     "top":  0,
+                     "height":  998
+                 },
+    "samples":  [
+                    {
+                        "atSeconds":  1.1,
+                        "workArea":  {
+                                         "top":  0,
+                                         "height":  1080
+                                     }
+                    },
+                    {
+                        "atSeconds":  3.1,
+                        "workArea":  {
+                                         "top":  0,
+                                         "height":  1080
+                                     }
+                    },
+                    {
+                        "atSeconds":  5.1,
+                        "workArea":  {
+                                         "top":  0,
+                                         "height":  1080
+                                     }
+                    },
+                    {
+                        "atSeconds":  10.1,
+                        "workArea":  {
+                                         "top":  0,
+                                         "height":  1080
+                                     }
+                    },
+                    {
+                        "atSeconds":  20,
+                        "workArea":  {
+                                         "top":  0,
+                                         "height":  1080
+                                     }
+                    },
+                    {
+                        "atSeconds":  30.1,
+                        "workArea":  {
+                                         "top":  0,
+                                         "height":  1080
+                                     }
+                    }
+                ],
+    "hostPresent":  false,
+    "afterRestart":  {
+                         "ready":  true,
+                         "workArea":  {
+                                          "top":  0,
+                                          "height":  998
+                                      },
+                         "layout":  "taskbar"
+                     },
+    "final":  {
+                  "workArea":  {
+                                   "top":  0,
+                                   "height":  1080
+                               },
+                  "dock":  {
+                               "layout":  "dock",
+                               "reserveSpace":  false,
+                               "enabled":  true
+                           }
+              },
+    "finishedAt":  "2026-12-13T20:20:44.1924254+03:00"
+}

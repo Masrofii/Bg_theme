@@ -1,0 +1,72 @@
+﻿{
+    "startedAt":  "2026-12-13T20:19:00.1365695+03:00",
+    "baseline":  {
+                     "dock":  {
+                                  "layout":  "dock",
+                                  "reserveSpace":  false,
+                                  "enabled":  true
+                              },
+                     "workArea":  {
+                                      "top":  0,
+                                      "height":  1080,
+                                      "left":  0,
+                                      "right":  1920
+                                  }
+                 },
+    "reserved":  {
+                     "workArea":  {
+                                      "top":  0,
+                                      "height":  998,
+                                      "left":  0,
+                                      "right":  1920
+                                  },
+                     "layout":  "taskbar"
+                 },
+    "afterKill":  {
+                      "exited":  true,
+                      "workArea":  {
+                                       "top":  0,
+                                       "height":  998,
+                                       "left":  0,
+                                       "right":  1920
+                                   }
+                  },
+    "afterCleanStart":  {
+                            "ready":  true,
+                            "workArea":  {
+                                             "top":  0,
+                                             "height":  1080,
+                                             "left":  0,
+                                             "right":  1920
+                                         },
+                            "dock":  {
+                                         "layout":  "dock",
+                                         "reserveSpace":  false,
+                                         "enabled":  true
+                                     }
+                        },
+    "afterSpi":  {
+                     "spiOk":  true,
+                     "workArea":  {
+                                      "top":  0,
+                                      "height":  1080,
+                                      "left":  0,
+                                      "right":  1920
+                                  }
+                 },
+    "final":  {
+                  "ready":  true,
+                  "workArea":  {
+                                   "top":  0,
+                                   "height":  1080,
+                                   "left":  0,
+                                   "right":  1920
+                               },
+                  "dock":  {
+                               "layout":  "dock",
+                               "reserveSpace":  false,
+                               "enabled":  true
+                           }
+              },
+    "finishedAt":  "2026-12-13T20:19:24.1686523+03:00"
+}

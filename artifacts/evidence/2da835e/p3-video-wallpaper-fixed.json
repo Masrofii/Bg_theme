@@ -1,0 +1,125 @@
+﻿{
+    "startedAt":  "2026-12-13T20:27:12.1245010+03:00",
+    "before":  {
+                   "lively":  {
+                                  "running":  false,
+                                  "pids":  [
+
+                                           ],
+                                  "layoutCount":  0,
+                                  "layoutEntries":  [
+
+                                                    ]
+                              },
+                   "photo":  {
+                                 "registry":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                                 "exists":  true,
+                                 "lastApplied":  {
+                                                     "id":  "sample-alpine-dusk",
+                                                     "title":  "Alpine Dusk",
+                                                     "kind":  "photo",
+                                                     "source":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                                                     "library":  "",
+                                                     "appliedAt":  "2026-12-13T20:26:22"
+                                                 }
+                             },
+                   "libraryRegistered":  true
+               },
+    "apply":  {
+                  "ok":  true,
+                  "error":  null,
+                  "warnings":  null,
+                  "kind":  "video",
+                  "verified":  true,
+                  "path":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\6-dx1nmEMto\\loop.mp4",
+                  "theme":  "Wallpaper",
+                  "palette":  "#F88D5D"
+              },
+    "afterVideo":  {
+                       "lively":  {
+                                      "running":  true,
+                                      "pids":  [
+                                                   34208
+                                               ],
+                                      "layoutCount":  1,
+                                      "layoutEntries":  [
+                                                            {
+                                                                "info":  "C:\\Users\\Administrator\\AppData\\Local\\Lively Wallpaper\\Library\\wallpapers\\teshii-6-dx1nmEMto",
+                                                                "monitor":  1,
+                                                                "bounds":  "0, 0, 1920, 1080"
+                                                            }
+                                                        ]
+                                  },
+                       "lastApplied":  {
+                                           "id":  "6-dx1nmEMto",
+                                           "title":  "Ellen Joe Got That Feelin!",
+                                           "kind":  "youtube",
+                                           "source":  "https://youtu.be/6-dx1nmEMto",
+                                           "library":  "C:\\Users\\Administrator\\AppData\\Local\\Lively Wallpaper\\Library\\wallpapers\\teshii-6-dx1nmEMto",
+                                           "duration":  14.03,
+                                           "appliedAt":  "2026-12-13T20:27:22",
+                                           "verified":  true,
+                                           "layout":  "C:\\Users\\Administrator\\AppData\\Local\\Lively Wallpaper\\WallpaperLayout.json"
+                                       },
+                       "activeId":  "6-dx1nmEMto",
+                       "theme":  "Wallpaper",
+                       "shell":  {
+                                     "theme":  "liquid-glass",
+                                     "palette":  {
+                                                     "surface":  "#BC180D07",
+                                                     "surfaceStrong":  "#BC2A1F19",
+                                                     "text":  "#F6F5F7FA",
+                                                     "muted":  "#73BEC6CE",
+                                                     "accent":  "#FFF88D5D",
+                                                     "accent2":  "#FFE8CCBF",
+                                                     "border":  "#82F88D5D",
+                                                     "shadow":  "#8C000000",
+                                                     "isLight":  false
+                                                 }
+                                 }
+                   },
+    "playbackVerified":  true,
+    "restore":  {
+                    "ok":  true,
+                    "error":  null,
+                    "verified":  true,
+                    "path":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                    "theme":  "Wallpaper"
+                },
+    "final":  {
+                  "lively":  {
+                                 "running":  true,
+                                 "pids":  [
+                                              34208
+                                          ],
+                                 "layoutCount":  0,
+                                 "layoutEntries":  [
+
+                                                   ]
+                             },
+                  "photo":  {
+                                "registry":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                                "exists":  true,
+                                "lastApplied":  {
+                                                    "id":  "sample-alpine-dusk",
+                                                    "title":  "Alpine Dusk",
+                                                    "kind":  "photo",
+                                                    "source":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                                                    "library":  "",
+                                                    "appliedAt":  "2026-12-13T20:27:57"
+                                                }
+                            },
+                  "activeId":  "sample-alpine-dusk",
+                  "livelyAfterCleanup":  {
+                                             "running":  false,
+                                             "pids":  [
+
+                                                      ],
+                                             "layoutCount":  0,
+                                             "layoutEntries":  [
+
+                                                               ]
+                                         }
+              },
+    "finishedAt":  "2026-12-13T20:28:20.7282334+03:00"
+}

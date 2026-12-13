@@ -1181,6 +1181,53 @@ function Wait-LivelyWallpaperApplied {
     return [pscustomobject]@{ Applied = $false; Entry = $null; State = $last; Elapsed = ((Get-Date) - $started).TotalSeconds; Error = $errorText }
 }
 
+function Invoke-LivelyCli {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$Exe,
+        [string[]]$Arguments = @(),
+        [int]$TimeoutSeconds = 30
+    )
+
+    # Lively prints its version banner to stderr. Windows PowerShell turns that
+    # into a NativeCommandError, which aborts the caller when the backend runs
+    # with $ErrorActionPreference='Stop'. Use a detached process and read both
+    # streams as data so a successful setwp is not reported as a failure.
+    if (-not $Exe -or -not (Test-Path -LiteralPath $Exe -PathType Leaf)) {
+        return [pscustomobject]@{ ExitCode = -1; StdOut = ''; StdErr = 'Lively executable was not found.'; TimedOut = $false }
+    }
+    $quoted = @()
+    foreach ($argument in $Arguments) {
+        $text = [string]$argument
+        if ($text -match '[\s"]') {
+            $text = '"' + ($text -replace '(\\*)"', '$1$1\"') + '"'
+        }
+        $quoted += $text
+    }
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName = $Exe
+    $info.Arguments = ($quoted -join ' ')
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $process = New-Object System.Diagnostics.Process
+    $process.StartInfo = $info
+    [void]$process.Start()
+    if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+        try { $process.Kill() } catch { }
+        return [pscustomobject]@{ ExitCode = -999; StdOut = ''; StdErr = 'The Lively command timed out.'; TimedOut = $true }
+    }
+    $stdout = $process.StandardOutput.ReadToEnd()
+    $stderr = $process.StandardError.ReadToEnd()
+    return [pscustomobject]@{
+        ExitCode = $process.ExitCode
+        StdOut   = $stdout.Trim()
+        StdErr   = $stderr.Trim()
+        TimedOut = $false
+    }
+}
+
 function Invoke-LivelySetWallpaper {
     [CmdletBinding()]
     param(
@@ -1204,6 +1251,7 @@ function Invoke-LivelySetWallpaper {
         return [pscustomobject]@{ Success = $false; Verified = $false; Error = 'Lively executable was not found; the wallpaper cannot be verified.'; Previous = @(); RolledBack = $false; State = $null }
     }
 
+    $startedLively = $false
     if (@(Get-Process Lively -ErrorAction SilentlyContinue).Count -eq 0) {
         if ($LaunchKind -eq 'store' -or ($LaunchKind -eq 'auto' -and $livelyResult.Kind -eq 'store')) {
             Start-Process $livelyResult.LaunchTarget
@@ -1217,25 +1265,27 @@ function Invoke-LivelySetWallpaper {
         if (@(Get-Process Lively -ErrorAction SilentlyContinue).Count -eq 0) {
             return [pscustomobject]@{ Success = $false; Verified = $false; Error = 'Lively did not start.'; Previous = @(); RolledBack = $false; State = $null }
         }
+        $startedLively = $true
     }
 
     $before = Get-LivelyActiveWallpapers -LayoutPath $LayoutPath
     if (-not $LayoutPath -and $before.LayoutPath) { $LayoutPath = $before.LayoutPath }
 
-    $applyCode = -1
-    for ($attempt = 0; $attempt -lt 2; $attempt++) {
-        & $exe setwp --file $LibraryPath 2>&1 | Out-Null
-        $applyCode = $LASTEXITCODE
-        if ($applyCode -eq 0) { break }
-        Start-Sleep -Milliseconds 700
-    }
-    if ($applyCode -ne 0) {
-        return [pscustomobject]@{ Success = $false; Verified = $false; Error = "Lively refused the wallpaper (setwp exit $applyCode)."; Previous = @($before.Items); RolledBack = $false; State = $before }
-    }
+    # The process exists before Lively's WorkerW and CLI IPC are ready. setwp
+    # during that window exits 0 but does nothing, so give a cold start time to
+    # settle and retry with short verification windows instead of one long one.
+    Start-Sleep -Seconds $(if ($startedLively) { 6 } else { 1 })
 
-    $verify = Wait-LivelyWallpaperApplied -LibraryPath $LibraryPath -LayoutPath $LayoutPath -TimeoutSeconds $TimeoutSeconds
+    $lastCli = $null
+    $verify = $null
+    for ($attempt = 0; $attempt -lt 3; $attempt++) {
+        $lastCli = Invoke-LivelyCli -Exe $exe -Arguments @('setwp', '--file', $LibraryPath) -TimeoutSeconds 30
+        $verify = Wait-LivelyWallpaperApplied -LibraryPath $LibraryPath -LayoutPath $LayoutPath -TimeoutSeconds 10
+        if ($verify.Applied) { break }
+        Start-Sleep -Milliseconds 800
+    }
     if ($verify.Applied) {
-        return [pscustomobject]@{ Success = $true; Verified = $true; Error = $null; Previous = @($before.Items); RolledBack = $false; State = $verify.State }
+        return [pscustomobject]@{ Success = $true; Verified = $true; Error = $null; Previous = @($before.Items); RolledBack = $false; State = $verify.State; CliExitCode = $lastCli.ExitCode }
     }
 
     $rolledBack = $false
@@ -1247,19 +1297,24 @@ function Invoke-LivelySetWallpaper {
             foreach ($item in $prior) {
                 $setArgs = @('setwp', '--file', $item.Folder)
                 if ($null -ne $item.MonitorIndex) { $setArgs += @('--monitor', [string]$item.MonitorIndex) }
-                & $exe @setArgs 2>&1 | Out-Null
-                if ($LASTEXITCODE -ne 0) { $allOk = $false }
+                $rollbackCli = Invoke-LivelyCli -Exe $exe -Arguments $setArgs -TimeoutSeconds 30
+                if ($rollbackCli.ExitCode -ne 0) { $allOk = $false }
             }
             $rolledBack = $allOk
             if (-not $allOk) { $rollbackError = 'Some previous Lively wallpapers could not be restored.' }
         } else {
-            & $exe closewp --monitor -1 2>&1 | Out-Null
-            $rolledBack = ($LASTEXITCODE -eq 0)
+            $closeCli = Invoke-LivelyCli -Exe $exe -Arguments @('closewp', '--monitor', '-1') -TimeoutSeconds 30
+            $rolledBack = ($closeCli.ExitCode -eq 0)
             if (-not $rolledBack) { $rollbackError = 'No previous wallpaper was recorded, and Lively could not close the failed one.' }
         }
     }
 
-    $message = $verify.Error
+    $detail = if ($lastCli.TimedOut) { 'setwp timed out' } elseif ($lastCli.ExitCode -ne 0) { "setwp exit $($lastCli.ExitCode)" } else { 'setwp exit 0' }
+    if ($lastCli.StdErr) {
+        $lines = @($lastCli.StdErr -split "`r?`n" | Where-Object { $_ -and $_ -notmatch '^Lively \d' -and $_ -notmatch '^Copyright' })
+        if ($lines.Count) { $detail = "$detail; $($lines[0])" }
+    }
+    $message = "$detail. $($verify.Error)"
     if ($rollbackError) { $message = "$message $rollbackError" }
     return [pscustomobject]@{
         Success   = $false
