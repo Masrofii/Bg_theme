@@ -26,6 +26,21 @@ Those rows are the authoritative status for the `task-shell-completion.txt` P1 w
 | Start tray menu entry | `TrayIcon.BuildMenu` → `OnWindowCommand("start")` | Adds “Open Teshii Start” to the real notification-area menu. | Code path present; not separately clicked in this pass. |
 
 
+## 0b. Theme / media / recovery verification (2026-12-13 evening)
+
+| Control | Action / path | Real effect | Verified |
+|---|---|---|---|
+| Theme apply → shell overlays | `theme_apply` → backend `Invoke-ThemeApply` → ShellHost `theme.set` (`theme`, `palette`) | Maps the Studio palette into `PaletteConfig`; `ShellPalette.Resolve` recolors dock, hosted Start, menu bar, Now Playing and spectrum. Only attempted when ShellHost is already running; otherwise reported as a warning, never a fake success. | Crimson apply changed the host to `crimson` with `#FFE61C1C` accent and visibly recolored dock/Start/top bar; Wallpaper restore returned `liquid-glass` and the wallpaper accent. Dev and installed hosts both served it. `p2-theme-runtime.json`, `p2-installed-theme.json`, `theme-before-*`, `theme-after-*`, `start-installed-crimson.png`. |
+| Theme `Custom` with request palette | `theme_apply {name:Custom, custom:{...}}` | Uses the supplied palette in the same call (stale-read fix) and pushes the derived shell palette. | Wallpaper-extracted palette `#378AC8` applied in one call; shell surface `#BC0B1115`, gold `#C7D5E0`; restored exactly. `p2-custom-theme.json`, `custom-before-dock.png`, `custom-after-dock.png`. |
+| Palette extraction | `theme_extract` | Reads the active wallpaper thumbnail/source and returns accent/gold/panel triplets + hex + source path. | Live source `Wallpapers\Photos\alpine-dusk.jpg`; returned `55,138,200` / `199,213,224` / `11,17,21`, `#378AC8`. `p2-custom-theme.json`. |
+| `autoCursor` / `autoCrosshair` / `startAccent` follow toggles | `settings_update` + `theme_apply` | When false, theme apply skips that cascade; when true it performs it. | All three set false: apply skipped cursor/crosshair/start accent and still returned the palette and shell theme. Toggles restored to `true` and the prior theme reapplied. `p2-theme-toggles.json`. |
+| Now Playing transport | ShellHost `media.status`, `media.command` | Real GSMTC session; play/pause/next/previous/seek only when the source advertises support. | Edge/YouTube track reported and captured, pause returned `status=paused`, play returned `playing`; position advanced. `p3-media-spectrum.json`, `media-nowplaying.png`. |
+| Audio Spectrum | ShellHost `spectrum.status` | Live WASAPI loopback FFT; bands, RMS/peak, frame counter, device/sample rate. | FxSound device at 48 kHz, 40 bands (26 non-zero), frames advanced between two reads, RMS changed with the audio. `p3-media-spectrum.json`, `spectrum-live.png`. |
+| Cursor apply / previous restore | `cursor_apply`, `cursor_restore mode=previous` | Fresh HKCU journal per apply → scheme write → registry readback → rollback on mismatch; restore imports and verifies. | Wallpaper → Mono changed Arrow/Hand/scheme and read back `verified=true`; previous restored all three exactly. `p3-cursor-apply-fixed.json`. |
+| Photo wallpaper apply / restore | `wallpaper_apply` | Copies/sets the real desktop wallpaper via `SystemParametersInfoW`, updates `last-applied.json`, and applies the extracted theme. | `sample-cyber-tokyo` changed both `HKCU\Control Panel\Desktop\Wallpaper` and `SPI_GETDESKWALLPAPER`; restore returned `sample-alpine-dusk` in both and the active library id matched. `p3-wallpaper-runtime.json`. |
+| AppBar release on host quit | ShellHost lifecycle | Graceful quit must release reserved edges; restart re-registers persisted reservations. | With taskbar layout reserved, work height 1080 → 998; quit → 1080; restart → 998; disabling restored the baseline. `p4-appbar-recovery.json`. |
+| Corrupt config recovery | ShellHost config load | Invalid `shell-host.json` is quarantined (`*.corrupt-<timestamp>`), defaults load, and status reports a clear warning. | 48-byte truncated JSON: host answered IPC, `configLoadWarning` named the JSON error, theme Obsidian / mode enhanced defaults loaded, original bytes preserved in quarantine; restored file loaded with no warning. `p4-config-recovery.json`. |
+
 ## 1. Taskbar Studio
 
 | Control | Action / path | Real effect | Verified |
@@ -88,6 +103,6 @@ Those rows are the authoritative status for the `task-shell-completion.txt` P1 w
 | Item | Reason |
 |---|---|
 | Native centered taskbar on Windows 10 | `TaskbarAl` is a Windows 11 setting; the control is disabled and the custom dock is offered. |
-| Dock AppBar reservation | The dock is an always-on-top overlay; it does not reserve work area. |
+| Dock AppBar reservation | The dock defaults to an always-on-top overlay; `dock.reserveSpace` can opt into a real AppBar edge, but the floating dock does not reserve work area by default. |
 | Multi-monitor overrides | ShellHost uses the primary work area only. |
 | Signed installer / CI | No certificate or workflow in this environment. |

@@ -369,6 +369,7 @@ function Get-ShellState {
         configPath = $configPath
         detail = $detail
         theme = [string](Get-Field $config 'theme' 'obsidian')
+        palette = Get-Field $config 'palette' $null
         shellMode = [string](Get-Field $config 'shellMode' 'enhanced')
         hideNativeTaskbar = [bool](Get-Field $config 'hideNativeTaskbar' $false)
         nativeTaskbar = Get-Field $status 'nativeTaskbar' $null

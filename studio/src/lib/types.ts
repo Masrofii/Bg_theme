@@ -273,6 +273,7 @@ export interface ShellState {
   configPath: string;
   detail: string;
   theme: string;
+  palette?: ShellPaletteOverride | null;
   shellMode?: "native" | "enhanced" | "custom";
   hideNativeTaskbar?: boolean;
   nativeTaskbar?: ShellNativeTaskbar | null;
@@ -288,6 +289,18 @@ export interface ShellState {
   visibility?: Record<string, boolean>;
   media?: Record<string, unknown> | null;
   spectrumState?: Record<string, unknown> | null;
+}
+
+export interface ShellPaletteOverride {
+  surface?: string | null;
+  surfaceStrong?: string | null;
+  text?: string | null;
+  muted?: string | null;
+  accent?: string | null;
+  accent2?: string | null;
+  border?: string | null;
+  shadow?: string | null;
+  isLight?: boolean | null;
 }
 
 export interface ShellNativeTaskbar {

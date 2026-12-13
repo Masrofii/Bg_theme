@@ -21,7 +21,7 @@ export function ThemeStudioPage() {
   const data = useStudio((state) => state.data)!;
   const execute = useStudio((state) => state.execute);
   const toast = useStudio((state) => state.toast);
-  const { themes, settings, wallpapers, widgets, crosshair } = data;
+  const { themes, settings, wallpapers, widgets, crosshair, shell } = data;
   const activeWallpaper = wallpapers.find((item) => item.applied) ?? wallpapers[0] ?? null;
   const [selected, setSelected] = useState(settings.theme || "Obsidian");
   const [previewLayers, setPreviewLayers] = useState({ taskbar: true, widgets: true, crosshair: false });
@@ -211,6 +211,7 @@ export function ThemeStudioPage() {
               <dl className="space-y-2 text-[11px]">
                 {[
                   { label: "Widget theme", value: settings.theme, icon: "widgets" },
+                  { label: "Shell overlays", value: shell.running ? `${shell.theme}${shell.palette ? " · studio palette" : " · theme palette"}` : "Host not running", icon: "layers" },
                   { label: "Cursor preset", value: `${settings.cursor || "Default"} · ${settings.cursorShape}`, icon: "arrow_selector_tool" },
                   { label: "Crosshair", value: crosshair.running ? "Overlay running" : "Overlay idle", icon: "gps_fixed" },
                   { label: "Widgets enabled", value: `${enabledWidgets} of ${widgets.length}`, icon: "dashboard" },

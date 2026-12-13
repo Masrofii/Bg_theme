@@ -1,0 +1,78 @@
+﻿{
+    "startedAt":  "2026-12-13T19:58:03.5509472+03:00",
+    "host":  {
+                 "ready":  true,
+                 "exe":  "C:\\Users\\Administrator\\Documents\\Teshii\\src\\Teshii.ShellHost\\bin\\Debug\\net10.0-windows10.0.19041.0\\Teshii.ShellHost.exe"
+             },
+    "before":  {
+                   "studioTheme":  "Wallpaper",
+                   "autoCursor":  true,
+                   "autoCrosshair":  true,
+                   "startAccent":  true,
+                   "cursor":  "Wallpaper",
+                   "shellTheme":  "liquid-glass",
+                   "shellPalette":  null,
+                   "dockLayout":  "dock",
+                   "topBarEnabled":  true,
+                   "dock":  "window=41949772 rect=306,974 1313x96\r\nprintWindow=True\r\nsaved=C:\\Users\\Administrator\\Documents\\Teshii\\artifacts\\evidence\\2da835e\\theme-before-dock.png bytes=42558",
+                   "topBar":  "window=60562200 rect=0,0 1920x32\r\nprintWindow=True\r\nsaved=C:\\Users\\Administrator\\Documents\\Teshii\\artifacts\\evidence\\2da835e\\theme-before-topbar.png bytes=4909",
+                   "start":  "window=8395960 rect=580,344 760x640\r\nprintWindow=True\r\nsaved=C:\\Users\\Administrator\\Documents\\Teshii\\artifacts\\evidence\\2da835e\\theme-before-start.png bytes=77182"
+               },
+    "apply":  {
+                  "ok":  true,
+                  "error":  null,
+                  "theme":  "Crimson",
+                  "accent":  "#E61C1C",
+                  "cursor":  "Gold Classic",
+                  "startAccent":  "#E61C1C",
+                  "crosshair":  true,
+                  "shell":  {
+                                "theme":  "crimson",
+                                "palette":  {
+                                                "surface":  "#BC1A0709",
+                                                "surfaceStrong":  "#BC2C191B",
+                                                "text":  "#F6F7F4F1",
+                                                "muted":  "#6EEEE6E0",
+                                                "accent":  "#FFE61C1C",
+                                                "accent2":  "#FFE9BE6E",
+                                                "border":  "#82E61C1C",
+                                                "shadow":  "#8C000000",
+                                                "isLight":  false
+                                            },
+                                "live":  true
+                            }
+              },
+    "after":  {
+                  "studioTheme":  "Crimson",
+                  "shellTheme":  "crimson",
+                  "shellPalette":  {
+                                       "surface":  "#BC1A0709",
+                                       "surfaceStrong":  "#BC2C191B",
+                                       "text":  "#F6F7F4F1",
+                                       "muted":  "#6EEEE6E0",
+                                       "accent":  "#FFE61C1C",
+                                       "accent2":  "#FFE9BE6E",
+                                       "border":  "#82E61C1C",
+                                       "shadow":  "#8C000000",
+                                       "isLight":  false
+                                   },
+                  "cursor":  "Gold",
+                  "running":  true,
+                  "dock":  "window=41949772 rect=304,970 1313x96\r\nprintWindow=True\r\nsaved=C:\\Users\\Administrator\\Documents\\Teshii\\artifacts\\evidence\\2da835e\\theme-after-dock.png bytes=42459",
+                  "topBar":  "window=60562200 rect=0,0 1920x32\r\nprintWindow=True\r\nsaved=C:\\Users\\Administrator\\Documents\\Teshii\\artifacts\\evidence\\2da835e\\theme-after-topbar.png bytes=4929",
+                  "start":  "window=8395960 rect=580,344 760x640\r\nprintWindow=True\r\nsaved=C:\\Users\\Administrator\\Documents\\Teshii\\artifacts\\evidence\\2da835e\\theme-after-start.png bytes=76614"
+              },
+    "final":  {
+                  "restoreThemeOk":  true,
+                  "restorePatchOk":  true,
+                  "studioTheme":  "Wallpaper",
+                  "shellTheme":  "liquid-glass",
+                  "shellPalette":  {
+
+                                   },
+                  "cursor":  "Wallpaper",
+                  "dockLayout":  "dock",
+                  "dock":  "window=41949772 rect=304,970 1313x96\r\nprintWindow=True\r\nsaved=C:\\Users\\Administrator\\Documents\\Teshii\\artifacts\\evidence\\2da835e\\theme-restored-dock.png bytes=42524"
+              },
+    "finishedAt":  "2026-12-13T19:59:00.9280940+03:00"
+}

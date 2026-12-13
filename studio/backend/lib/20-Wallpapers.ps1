@@ -195,6 +195,67 @@ function Test-CursorPackInstalled([string]$Name, [string]$Shape) {
     return (Test-Path -LiteralPath (Join-Path $dir 'Arrow.cur'))
 }
 
+function Convert-ThemeTripletToShellColor {
+    param([string]$Triplet, [int]$Shade = 0, [int]$Alpha = 255)
+    if (-not $Triplet) { return $null }
+    $parts = @($Triplet -split ',')
+    if ($parts.Count -lt 3) { return $null }
+    try {
+        $r = [Math]::Min(255, [Math]::Max(0, [int]$parts[0] + $Shade))
+        $g = [Math]::Min(255, [Math]::Max(0, [int]$parts[1] + $Shade))
+        $b = [Math]::Min(255, [Math]::Max(0, [int]$parts[2] + $Shade))
+        if ($parts.Count -ge 4) {
+            $a = [Math]::Min(255, [Math]::Max(0, [int]$parts[3]))
+        } else {
+            $a = $Alpha
+        }
+        return ('#{0:X2}{1:X2}{2:X2}{3:X2}' -f $a, $r, $g, $b)
+    } catch {
+        return $null
+    }
+}
+
+function Test-ThemeTripletLight([string]$Triplet) {
+    $parts = @($Triplet -split ',')
+    if ($parts.Count -lt 3) { return $false }
+    try {
+        $luma = 0.2126 * [int]$parts[0] + 0.7152 * [int]$parts[1] + 0.0722 * [int]$parts[2]
+        return ($luma -gt 150)
+    } catch {
+        return $false
+    }
+}
+
+function Get-ShellPaletteForStudioTheme {
+    param([string]$Name, $Theme)
+    $panel = [string](Get-Field $Theme 'panel' '18,9,27,188')
+    $light = Test-ThemeTripletLight $panel
+    $shade = $(if ($light) { -14 } else { 18 })
+    $shellTheme = switch ($Name) {
+        'Crimson' { 'crimson' }
+        'Frost' { 'frost' }
+        'Mono' { 'amoled' }
+        'Paper' { 'macos-light' }
+        'Wallpaper' { 'liquid-glass' }
+        'Custom' { $(if ($light) { 'macos-light' } else { 'obsidian' }) }
+        default { $(if ($light) { 'macos-light' } else { 'liquid-glass' }) }
+    }
+    return [ordered]@{
+        theme = $shellTheme
+        palette = [ordered]@{
+            surface = Convert-ThemeTripletToShellColor $panel
+            surfaceStrong = Convert-ThemeTripletToShellColor $panel $shade
+            text = Convert-ThemeTripletToShellColor ([string](Get-Field $Theme 'text' '245,245,245,246'))
+            muted = Convert-ThemeTripletToShellColor ([string](Get-Field $Theme 'muted' '150,150,150,115'))
+            accent = Convert-ThemeTripletToShellColor ([string](Get-Field $Theme 'red' '56,189,248,255'))
+            accent2 = Convert-ThemeTripletToShellColor ([string](Get-Field $Theme 'gold' '216,240,255,255'))
+            border = Convert-ThemeTripletToShellColor ([string](Get-Field $Theme 'line' '56,189,248,130'))
+            shadow = '#8C000000'
+            isLight = $light
+        }
+    }
+}
+
 function Invoke-ThemeApply {
     param([string]$Name, $Custom = $null)
     if (-not $Name) { $Name = 'Crimson' }
@@ -221,7 +282,13 @@ function Invoke-ThemeApply {
         }
     }
 
-    $theme = Get-ThemePalette $Name
+    # Custom palette supplied with this call must be used immediately; reading
+    # it back from disk here would apply the previous colors until a second press.
+    $theme = if ($Name -eq 'Custom') {
+        Get-ThemePalette $Name $settings.customPalette
+    } else {
+        Get-ThemePalette $Name
+    }
     $opacity = [int](Get-Field (Get-WidgetSettings) 'opacity' 74)
     $panelAlpha = [int][Math]::Round($opacity * 2.55)
     Write-ThemePaletteFile $Name $theme $panelAlpha
@@ -272,6 +339,41 @@ function Invoke-ThemeApply {
         $dot = [string]$theme.dot
         if ($dot -notmatch '^#[0-9A-Fa-f]{6}$') { $dot = Convert-TripletToHex $theme.red }
         $applied.crosshair = Set-CrosshairColorValue $dot
+    }
+
+    # The dock, hosted Start, menu bar, Now Playing and spectrum read their
+    # palette from ShellHost. Push the same Studio palette there so applying a
+    # theme changes the shell overlays too, instead of only Rainmeter.
+    try {
+        if (Test-ShellHostRunning) {
+            $shellPalette = Get-ShellPaletteForStudioTheme $Name $theme
+            [void](Invoke-ShellHostAction 'config.patch' ([ordered]@{
+                patch = [ordered]@{
+                    theme = $shellPalette.theme
+                    palette = $shellPalette.palette
+                }
+            }) 20000)
+            $applied.shell = [ordered]@{
+                theme = $shellPalette.theme
+                palette = $shellPalette.palette
+                live = $true
+            }
+        } else {
+            $applied.shell = [ordered]@{
+                theme = $null
+                palette = $null
+                live = $false
+                reason = 'Teshii ShellHost is not running'
+            }
+        }
+    } catch {
+        Add-Warning "The shell palette could not be updated: $($_.Exception.Message)"
+        $applied.shell = [ordered]@{
+            theme = $null
+            palette = $null
+            live = $false
+            error = $_.Exception.Message
+        }
     }
 
     return $applied

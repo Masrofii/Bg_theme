@@ -7,6 +7,7 @@ public sealed class ShellConfig
 {
     public int SchemaVersion { get; set; } = 2;
     public string Theme { get; set; } = "Obsidian";
+    public PaletteConfig Palette { get; set; } = new();
     public string ShellMode { get; set; } = "enhanced";
     public bool HideNativeTaskbar { get; set; }
     public bool StayOnTop { get; set; } = true;
@@ -83,6 +84,7 @@ public sealed class ShellConfig
     {
         SchemaVersion = Math.Max(2, SchemaVersion);
         Theme = string.IsNullOrWhiteSpace(Theme) ? "Obsidian" : Theme.Trim();
+        Palette ??= new PaletteConfig();
         ShellMode = NormalizeShellMode(ShellMode);
         NowPlaying ??= new WidgetConfig();
         Spectrum ??= new SpectrumConfig();
@@ -148,6 +150,50 @@ public sealed class ShellConfig
                 // The atomic replace already succeeded or left the original file intact.
             }
         }
+    }
+}
+
+/// <summary>
+/// Optional per-channel overrides on top of a named shell theme. Studio writes
+/// these when the user applies a Studio palette so the dock, Start, menu bar and
+/// widgets follow the same colors as Rainmeter instead of keeping a stale theme.
+/// Values accept #RRGGBB or #AARRGGBB; invalid values fall back to the theme.
+/// </summary>
+public sealed class PaletteConfig
+{
+    public string? Surface { get; set; }
+    public string? SurfaceStrong { get; set; }
+    public string? Text { get; set; }
+    public string? Muted { get; set; }
+    public string? Accent { get; set; }
+    public string? Accent2 { get; set; }
+    public string? Border { get; set; }
+    public string? Shadow { get; set; }
+    public bool? IsLight { get; set; }
+
+    [JsonIgnore]
+    public bool HasValues =>
+        !string.IsNullOrWhiteSpace(Surface) ||
+        !string.IsNullOrWhiteSpace(SurfaceStrong) ||
+        !string.IsNullOrWhiteSpace(Text) ||
+        !string.IsNullOrWhiteSpace(Muted) ||
+        !string.IsNullOrWhiteSpace(Accent) ||
+        !string.IsNullOrWhiteSpace(Accent2) ||
+        !string.IsNullOrWhiteSpace(Border) ||
+        !string.IsNullOrWhiteSpace(Shadow) ||
+        IsLight.HasValue;
+
+    public void Clear()
+    {
+        Surface = null;
+        SurfaceStrong = null;
+        Text = null;
+        Muted = null;
+        Accent = null;
+        Accent2 = null;
+        Border = null;
+        Shadow = null;
+        IsLight = null;
     }
 }
 

@@ -131,7 +131,7 @@ public sealed class ShellController : IDisposable
         _tray.StartHotkey += () => _ = ToggleStartAsync();
         _tray.RightClick += () =>
         {
-            var menu = _tray.BuildMenu(ShellPalette.For(_config.Theme), ExecuteMenuCommand);
+            var menu = _tray.BuildMenu(CurrentPalette(), ExecuteMenuCommand);
             _tray.ShowMenu(menu);
         };
         RegisterHotkeys();
@@ -178,12 +178,17 @@ public sealed class ShellController : IDisposable
         }
     }
 
+    private ShellPalette CurrentPalette()
+    {
+        return ShellPalette.Resolve(_config.Theme, _config.Palette);
+    }
+
     private void ApplyConfig()
     {
         _config.Normalize();
         ApplyShellMode();
         var overlaysEnabled = _config.ShellMode != "native";
-        var palette = ShellPalette.For(_config.Theme);
+        var palette = CurrentPalette();
         _spectrum.Configure(_config.Spectrum.Bars, _config.Spectrum.Sensitivity, _config.Spectrum.Smoothing);
 
         if (overlaysEnabled && _config.NowPlaying.Enabled)
@@ -341,7 +346,7 @@ public sealed class ShellController : IDisposable
         if (_launchpad is null)
         {
             _launchpad = new LaunchpadWindow();
-            _launchpad.ApplyLayout(_config.Launchpad, ShellPalette.For(_config.Theme));
+            _launchpad.ApplyLayout(_config.Launchpad, CurrentPalette());
         }
         await _launchpad.ShowLaunchpadAsync();
         return _launchpad.IsVisible;
@@ -456,9 +461,13 @@ public sealed class ShellController : IDisposable
                             return IpcResponse.Failure(request.Id, "A theme name is required.");
                         }
                         _config.Theme = theme;
+                        _config.Palette = request.TryGet("palette", out var paletteElement) &&
+                                           paletteElement.ValueKind != JsonValueKind.Null
+                            ? JsonSerializer.Deserialize<PaletteConfig>(paletteElement.GetRawText(), Json.Options) ?? new PaletteConfig()
+                            : new PaletteConfig();
                         ApplyConfig();
                         SaveConfig();
-                        return IpcResponse.Success(request.Id, new { theme = _config.Theme });
+                        return IpcResponse.Success(request.Id, new { theme = _config.Theme, palette = _config.Palette });
                     });
                 case "config.patch":
                     return await OnUiAsync(request.Id, () => PatchConfig(request));
@@ -654,6 +663,7 @@ public sealed class ShellController : IDisposable
         return IpcResponse.Success(request.Id, new
         {
             theme = _config.Theme,
+            palette = _config.Palette,
             nowPlaying = _config.NowPlaying,
             spectrum = _config.Spectrum,
             dock = _config.Dock,
@@ -1076,6 +1086,7 @@ public sealed class ShellController : IDisposable
             configPath = _configPath,
             configLoadWarning = _config.LoadWarning,
             theme = _config.Theme,
+            palette = _config.Palette,
             shellMode = _config.ShellMode,
             hideNativeTaskbar = _config.HideNativeTaskbar,
             nativeTaskbar = NativeTaskbarService.Snapshot(),

@@ -1,0 +1,92 @@
+﻿{
+    "startedAt":  "2026-12-13T20:06:43.0151647+03:00",
+    "before":  {
+                   "activeId":  "sample-alpine-dusk",
+                   "state":  {
+                                 "registry":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                                 "spi":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                                 "exists":  true,
+                                 "lastApplied":  {
+                                                     "id":  "sample-alpine-dusk",
+                                                     "title":  "Alpine Dusk",
+                                                     "kind":  "photo",
+                                                     "source":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                                                     "library":  "",
+                                                     "appliedAt":  "2026-12-13T18:49:13"
+                                                 }
+                             }
+               },
+    "apply":  {
+                  "ok":  true,
+                  "error":  null,
+                  "applied":  {
+                                  "id":  "sample-cyber-tokyo",
+                                  "title":  "Cyber Tokyo",
+                                  "kind":  "photo",
+                                  "path":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\cyber-tokyo.jpg",
+                                  "verified":  true,
+                                  "palette":  "#27A1D8",
+                                  "theme":  "Wallpaper"
+                              }
+              },
+    "after":  {
+                  "state":  {
+                                "registry":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\cyber-tokyo.jpg",
+                                "spi":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\cyber-tokyo.jpg",
+                                "exists":  true,
+                                "lastApplied":  {
+                                                    "id":  "sample-cyber-tokyo",
+                                                    "title":  "Cyber Tokyo",
+                                                    "kind":  "photo",
+                                                    "source":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\cyber-tokyo.jpg",
+                                                    "library":  "",
+                                                    "appliedAt":  "2026-12-13T20:06:52"
+                                                }
+                            },
+                  "theme":  "Wallpaper",
+                  "shell":  {
+                                "theme":  "liquid-glass",
+                                "palette":  {
+                                                "surface":  "#BC091216",
+                                                "surfaceStrong":  "#BC1B2428",
+                                                "text":  "#F6F5F7FA",
+                                                "muted":  "#73BEC6CE",
+                                                "accent":  "#FF27A1D8",
+                                                "accent2":  "#FFC4DAE3",
+                                                "border":  "#8227A1D8",
+                                                "shadow":  "#8C000000",
+                                                "isLight":  false
+                                            }
+                            }
+              },
+    "restore":  {
+                    "ok":  true,
+                    "applied":  {
+                                    "id":  "sample-alpine-dusk",
+                                    "title":  "Alpine Dusk",
+                                    "kind":  "photo",
+                                    "path":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                                    "verified":  true,
+                                    "palette":  "#378AC8",
+                                    "theme":  "Wallpaper"
+                                }
+                },
+    "final":  {
+                  "state":  {
+                                "registry":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                                "spi":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                                "exists":  true,
+                                "lastApplied":  {
+                                                    "id":  "sample-alpine-dusk",
+                                                    "title":  "Alpine Dusk",
+                                                    "kind":  "photo",
+                                                    "source":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                                                    "library":  "",
+                                                    "appliedAt":  "2026-12-13T20:07:16"
+                                                }
+                            },
+                  "theme":  "Wallpaper",
+                  "activeId":  "sample-alpine-dusk"
+              },
+    "finishedAt":  "2026-12-13T20:07:41.1160614+03:00"
+}

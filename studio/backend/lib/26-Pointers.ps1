@@ -150,10 +150,12 @@ function Invoke-CursorApply([string]$Name, [string]$Shape) {
         throw "The cursor pack '$Name $Shape' is not installed in Documents\Teshii\Cursors."
     }
 
-    $existing = Get-CursorJournal
-    if (-not $existing) { $existing = Save-CursorJournal $Name $Shape ("Teshii $Name" + $(if ($Shape -ne 'Classic') { " $Shape" } else { '' })) }
     $scheme = "Teshii $Name"
     if ($Shape -ne 'Classic') { $scheme = "Teshii $Name $Shape" }
+    # Always capture the state immediately before this apply. Reusing an older
+    # journal made "Restore previous" jump back past the last applied pack when
+    # a previous journal had not been consumed yet.
+    $existing = Save-CursorJournal $Name $Shape $scheme
     $key = $script:CursorRegistryKey
     Set-ItemProperty $key -Name Arrow -Value $arrow
     if (Test-Path -LiteralPath $hand) { Set-ItemProperty $key -Name Hand -Value $hand }

@@ -152,7 +152,7 @@ function Save-WidgetSettings($Settings) {
     Write-JsonData $script:WidgetStateFile $payload 8
 }
 
-function Get-ThemePalette([string]$Name) {
+function Get-ThemePalette([string]$Name, $CustomOverride = $null) {
     if (-not $Name) { $Name = 'Crimson' }
     if ($Name -eq 'Wallpaper') {
         $palette = Get-WallpaperPalette
@@ -172,8 +172,11 @@ function Get-ThemePalette([string]$Name) {
         }
     }
     if ($Name -eq 'Custom') {
-        $settings = Get-StudioSettings
-        $custom = Get-Field $settings 'customPalette' $null
+        $custom = $CustomOverride
+        if (-not $custom) {
+            $settings = Get-StudioSettings
+            $custom = Get-Field $settings 'customPalette' $null
+        }
         if ($custom) {
             $red = [string](Get-Field $custom 'red' '168,85,247,255')
             $gold = [string](Get-Field $custom 'gold' '240,200,255,255')

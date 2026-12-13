@@ -1,0 +1,67 @@
+﻿{
+    "startedAt":  "2026-12-13T20:01:38.1567375+03:00",
+    "before":  {
+                   "studioTheme":  "Wallpaper",
+                   "shellTheme":  "liquid-glass",
+                   "shellPalette":  {
+
+                                    },
+                   "dock":  "window=41949772 rect=304,970 1313x96\r\nprintWindow=True\r\nsaved=C:\\Users\\Administrator\\Documents\\Teshii\\artifacts\\evidence\\2da835e\\custom-before-dock.png bytes=42558"
+               },
+    "extract":  {
+                    "ok":  true,
+                    "error":  null,
+                    "accent":  "55,138,200",
+                    "gold":  "199,213,224",
+                    "panel":  "11,17,21",
+                    "hex":  "#378AC8",
+                    "source":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg"
+                },
+    "apply":  {
+                  "ok":  true,
+                  "error":  null,
+                  "theme":  "Custom",
+                  "accent":  "#378AC8",
+                  "shell":  {
+                                "theme":  "obsidian",
+                                "palette":  {
+                                                "surface":  "#BC0B1115",
+                                                "surfaceStrong":  "#BC1D2327",
+                                                "text":  "#F6F8F5F2",
+                                                "muted":  "#73C4BCB6",
+                                                "accent":  "#FF378AC8",
+                                                "accent2":  "#FFC7D5E0",
+                                                "border":  "#82378AC8",
+                                                "shadow":  "#8C000000",
+                                                "isLight":  false
+                                            },
+                                "live":  true
+                            }
+              },
+    "after":  {
+                  "studioTheme":  "Custom",
+                  "shellTheme":  "obsidian",
+                  "shellPalette":  {
+                                       "surface":  "#BC0B1115",
+                                       "surfaceStrong":  "#BC1D2327",
+                                       "text":  "#F6F8F5F2",
+                                       "muted":  "#73C4BCB6",
+                                       "accent":  "#FF378AC8",
+                                       "accent2":  "#FFC7D5E0",
+                                       "border":  "#82378AC8",
+                                       "shadow":  "#8C000000",
+                                       "isLight":  false
+                                   },
+                  "dock":  "window=41949772 rect=304,970 1313x96\r\nprintWindow=True\r\nsaved=C:\\Users\\Administrator\\Documents\\Teshii\\artifacts\\evidence\\2da835e\\custom-after-dock.png bytes=42459"
+              },
+    "final":  {
+                  "restoreThemeOk":  true,
+                  "restorePatchOk":  true,
+                  "studioTheme":  "Wallpaper",
+                  "shellTheme":  "liquid-glass",
+                  "shellPalette":  {
+
+                                   }
+              },
+    "finishedAt":  "2026-12-13T20:02:10.3128561+03:00"
+}

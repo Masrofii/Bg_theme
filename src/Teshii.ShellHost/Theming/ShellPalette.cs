@@ -43,6 +43,69 @@ public sealed class ShellPalette
         return Color.FromArgb((byte)Math.Clamp(Math.Round(alpha * 255), 0, 255), color.R, color.G, color.B);
     }
 
+    /// <summary>
+    /// Resolves the named theme with optional Studio palette overrides. This is
+    /// the single entry point the shell controller uses so every window follows
+    /// the same colors.
+    /// </summary>
+    public static ShellPalette Resolve(string? theme, PaletteConfig? overrides)
+    {
+        var palette = For(theme);
+        if (overrides is null || !overrides.HasValues)
+        {
+            return palette;
+        }
+        return new ShellPalette
+        {
+            Name = palette.Name,
+            Surface = Parse(overrides.Surface) ?? palette.Surface,
+            SurfaceStrong = Parse(overrides.SurfaceStrong) ?? palette.SurfaceStrong,
+            Text = Parse(overrides.Text) ?? palette.Text,
+            Muted = Parse(overrides.Muted) ?? palette.Muted,
+            Accent = Parse(overrides.Accent) ?? palette.Accent,
+            Accent2 = Parse(overrides.Accent2) ?? palette.Accent2,
+            Border = Parse(overrides.Border) ?? palette.Border,
+            Shadow = Parse(overrides.Shadow) ?? palette.Shadow,
+            IsLight = overrides.IsLight ?? palette.IsLight
+        };
+    }
+
+    private static Color? Parse(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+        try
+        {
+            var text = value.Trim();
+            if (text.StartsWith("#", StringComparison.Ordinal) && text.Length is 7 or 9)
+            {
+                return (Color)ColorConverter.ConvertFromString(text);
+            }
+            var parts = text.Split(',');
+            if (parts.Length is 3 or 4)
+            {
+                var alpha = parts.Length == 4 ? byte.Parse(parts[3].Trim()) : (byte)255;
+                return Color.FromArgb(
+                    alpha,
+                    byte.Parse(parts[0].Trim()),
+                    byte.Parse(parts[1].Trim()),
+                    byte.Parse(parts[2].Trim()));
+            }
+        }
+        catch (FormatException)
+        {
+        }
+        catch (OverflowException)
+        {
+        }
+        catch (NotSupportedException)
+        {
+        }
+        return null;
+    }
+
     public static ShellPalette For(string? theme)
     {
         return (theme ?? "").Trim().ToLowerInvariant() switch

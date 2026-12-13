@@ -1,0 +1,78 @@
+﻿{
+    "startedAt":  "2026-12-13T20:02:52.5333684+03:00",
+    "settingsBefore":  {
+                           "theme":  "Wallpaper",
+                           "appearance":  "obsidian",
+                           "autoTheme":  true,
+                           "autoCursor":  true,
+                           "autoCrosshair":  true,
+                           "startAccent":  true,
+                           "cursor":  "Wallpaper",
+                           "cursorShape":  "Classic",
+                           "customPalette":  {
+                                                 "red":  "248,79,98,255",
+                                                 "gold":  "232,191,196,255",
+                                                 "panel":  "24,7,9,188"
+                                             }
+                       },
+    "toggledOff":  {
+                       "theme":  "Wallpaper",
+                       "appearance":  "obsidian",
+                       "autoTheme":  true,
+                       "autoCursor":  false,
+                       "autoCrosshair":  false,
+                       "startAccent":  false,
+                       "cursor":  "Wallpaper",
+                       "cursorShape":  "Classic",
+                       "customPalette":  {
+                                             "red":  "248,79,98,255",
+                                             "gold":  "232,191,196,255",
+                                             "panel":  "24,7,9,188"
+                                         }
+                   },
+    "applyWithFollowOff":  {
+                               "theme":  "Crimson",
+                               "cursor":  null,
+                               "startAccent":  null,
+                               "crosshair":  false,
+                               "shellTheme":  "crimson"
+                           },
+    "toggledOn":  {
+                      "theme":  "Crimson",
+                      "appearance":  "obsidian",
+                      "autoTheme":  true,
+                      "autoCursor":  true,
+                      "autoCrosshair":  true,
+                      "startAccent":  true,
+                      "cursor":  "Wallpaper",
+                      "cursorShape":  "Classic",
+                      "customPalette":  {
+                                            "red":  "248,79,98,255",
+                                            "gold":  "232,191,196,255",
+                                            "panel":  "24,7,9,188"
+                                        }
+                  },
+    "final":  {
+                  "settings":  {
+                                   "theme":  "Wallpaper",
+                                   "appearance":  "obsidian",
+                                   "autoTheme":  true,
+                                   "autoCursor":  true,
+                                   "autoCrosshair":  true,
+                                   "startAccent":  true,
+                                   "cursor":  "Wallpaper",
+                                   "cursorShape":  "Classic",
+                                   "customPalette":  {
+                                                         "red":  "248,79,98,255",
+                                                         "gold":  "232,191,196,255",
+                                                         "panel":  "24,7,9,188"
+                                                     }
+                               },
+                  "restoreThemeOk":  true,
+                  "shellTheme":  "liquid-glass",
+                  "shellPalette":  {
+
+                                   }
+              },
+    "finishedAt":  "2026-12-13T20:03:13.0238480+03:00"
+}

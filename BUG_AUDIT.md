@@ -36,6 +36,20 @@ Each entry is based on the checked-out code, not on an old report. "Before" refe
 **Fix:** resolve bare executable names against System32/Windows and the app catalog, pass packaged identities to the icon cache, and replace substring matching with exact path/process/alias matching.  
 **Regression:** dock snapshot reported 19 real items with running/active/window counts; taskbar/dock captures show real Edge, Explorer, Notepad, Settings and running-app icons.
 
+### BUG-027 — Custom theme ignored the palette supplied with the same apply call
+
+**Severity:** P1 (first press applied the previous colors)  
+**Evidence:** `theme_apply {name: Custom}` called `Get-ThemePalette 'Custom'`, which re-read `settings.json`. A custom palette sent in the request was therefore ignored until a second press. The live extracted wallpaper palette (`#378AC8`) applied as the earlier stored crimson (`#F84F62`); the shell palette mirrored the stale result.  
+**Fix:** `Get-ThemePalette` accepts a palette override; `Invoke-ThemeApply` passes `$settings.customPalette` for Custom, while normal presets keep reading the registry. Persisted settings themselves were not changed by the test run.  
+**Regression:** applying the extracted `#378AC8` palette in one call returned `accent=#378AC8`, and ShellHost reported a matching `obsidian` palette derived from `#0B1115`/`#C7D5E0`; restore returned Wallpaper and the original shell palette. `p2-custom-theme.json`.
+
+### BUG-028 — Cursor “previous” restore jumped past the last applied pack
+
+**Severity:** P1 (restore could not return to the immediately previous state)  
+**Evidence:** `cursor_apply` reused an existing `cursor-journal.json` instead of writing a new snapshot. After Wallpaper → Mono, a second apply cycle left the old Wallpaper journal in place; “Restore previous” consumed that stale snapshot instead of the state immediately before the latest apply. The first live run also showed `applied` missing from the response.  
+**Fix:** every apply now captures and writes a fresh journal before touching HKCU, so one apply is undone by one previous restore. The readback/rollback path is unchanged.  
+**Regression:** Wallpaper → Mono → previous restored `Arrow`, `Hand` and `Teshii Wallpaper` exactly, with `verified=true` on apply. `p3-cursor-apply-fixed.json`.
+
 
 ### BUG-018 — TranslucentTB JSON replacement could corrupt the next digit
 

@@ -1,0 +1,97 @@
+﻿{
+    "startedAt":  "2026-12-13T20:08:18.4208886+03:00",
+    "baseline":  {
+                     "dock":  {
+                                  "layout":  "dock",
+                                  "reserveSpace":  false,
+                                  "enabled":  true
+                              },
+                     "workArea":  {
+                                      "top":  0,
+                                      "height":  1080
+                                  }
+                 },
+    "reserved":  {
+                     "workArea":  {
+                                      "top":  0,
+                                      "height":  998
+                                  },
+                     "layout":  "taskbar"
+                 },
+    "afterQuit":  {
+                      "exited":  true,
+                      "workArea":  {
+                                       "top":  0,
+                                       "height":  1080
+                                   },
+                      "hostPresent":  false
+                  },
+    "afterRestart":  {
+                         "ready":  true,
+                         "workArea":  {
+                                          "top":  0,
+                                          "height":  998
+                                      },
+                         "layout":  "taskbar",
+                         "visibility":  {
+                                            "nowPlaying":  true,
+                                            "spectrum":  true,
+                                            "dock":  true,
+                                            "topBar":  true,
+                                            "launchpad":  false,
+                                            "start":  false,
+                                            "spectrumActive":  true
+                                        }
+                     },
+    "final":  {
+                  "workArea":  {
+                                   "top":  0,
+                                   "height":  1080
+                               },
+                  "dock":  {
+                               "enabled":  true,
+                               "layout":  "dock",
+                               "position":  "bottom",
+                               "showClock":  true,
+                               "iconSize":  50,
+                               "gap":  14,
+                               "margin":  14,
+                               "padding":  12,
+                               "corner":  28,
+                               "opacity":  0.72,
+                               "autoHide":  false,
+                               "magnify":  true,
+                               "maxScale":  1.7,
+                               "showLabels":  true,
+                               "reserveSpace":  false,
+                               "showRunning":  true,
+                               "pins":  [
+                                            {
+                                                "id":  "edge",
+                                                "name":  "Microsoft Edge",
+                                                "target":  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+                                                "kind":  "shortcut"
+                                            },
+                                            {
+                                                "id":  "explorer",
+                                                "name":  "File Explorer",
+                                                "target":  "explorer.exe",
+                                                "kind":  "shortcut"
+                                            },
+                                            {
+                                                "id":  "notepad",
+                                                "name":  "Notepad",
+                                                "target":  "C:\\Windows\\System32\\notepad.exe",
+                                                "kind":  "shortcut"
+                                            },
+                                            {
+                                                "id":  "settings",
+                                                "name":  "Settings",
+                                                "target":  "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel",
+                                                "kind":  "packaged"
+                                            }
+                                        ]
+                           }
+              },
+    "finishedAt":  "2026-12-13T20:08:35.8063647+03:00"
+}
