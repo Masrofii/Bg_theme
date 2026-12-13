@@ -18,6 +18,13 @@ function Invoke-SettingsUpdate($Payload) {
         $settings.theme = $name
         $updated += 'theme'
     }
+    $appearance = Get-Field $Payload 'appearance' $null
+    if ($null -ne $appearance) {
+        $name = [string]$appearance
+        if ($script:StudioAppearances -notcontains $name) { throw "Unknown Studio appearance '$name'." }
+        $settings.appearance = $name
+        $updated += 'appearance'
+    }
     $cursor = Get-Field $Payload 'cursor' $null
     if ($null -ne $cursor) {
         $settings.cursor = [string]$cursor
@@ -46,6 +53,7 @@ function Invoke-SettingsUpdate($Payload) {
 function Invoke-SettingsReset {
     $defaults = [ordered]@{
         theme = 'Crimson'
+        appearance = 'obsidian'
         autoTheme = $true
         autoCursor = $false
         autoCrosshair = $true

@@ -84,7 +84,7 @@ function MiniWidget({ widget, accent }: { widget: WidgetItem; accent: string }) 
       <Icon name={widgetIcon(widget.id)} size={13} style={{ color: accent }} />
       <div className="min-w-0">
         <p className="truncate text-[8px] font-medium text-white/80">{widget.name}</p>
-        <p className="font-mono text-[6px] uppercase tracking-[0.08em] text-white/35">Rainmeter</p>
+        <p className="font-mono text-[6px] uppercase tracking-[0.08em] text-white/35">{widget.runtime === "native" ? "ShellHost" : "Rainmeter"}</p>
       </div>
     </div>
   );
@@ -94,7 +94,7 @@ export function WidgetStudioPage() {
   const data = useStudio((state) => state.data)!;
   const execute = useStudio((state) => state.execute);
   const toast = useStudio((state) => state.toast);
-  const { widgets, widgetSettings, themes, settings, wallpapers, status } = data;
+  const { widgets, widgetSettings, themes, settings, wallpapers, status, shell } = data;
   const accent = themes.find((theme) => theme.name === settings.theme)?.accent ?? "#22D3EE";
   const activeWallpaper = wallpapers.find((item) => item.applied) ?? wallpapers[0] ?? null;
   const screen = parseResolution(status.resolution);
@@ -149,7 +149,13 @@ export function WidgetStudioPage() {
 
   const toggleWidget = async (widget: WidgetItem, enabledNext: boolean) => {
     setBusyWidget(widget.id);
-    await execute("widgets_toggle", { id: widget.id, enabled: enabledNext }, { success: `${widget.name} ${enabledNext ? "enabled" : "disabled"}` });
+    const result = await execute<{ native?: boolean; warning?: string | null }>(
+      "widgets_toggle",
+      { id: widget.id, enabled: enabledNext },
+      { refresh: true },
+    );
+    if (result?.warning) toast(`${widget.name} used a fallback`, "info", result.warning);
+    else toast(`${widget.name} ${enabledNext ? "enabled" : "disabled"}`, "success", result?.native ? "Native ShellHost module updated." : "Rainmeter skin updated.");
     setBusyWidget(null);
   };
 
@@ -193,7 +199,7 @@ export function WidgetStudioPage() {
           </>
         }
         title="Widget Studio"
-        description="Toggle real Rainmeter skins, drag their screen positions, and write the shared style that every widget reads."
+        description="Now Playing and Spectrum run in ShellHost; the remaining widgets are Rainmeter skins. Drag positions, toggle modules, and write the shared style every widget reads."
         actions={
           <>
             <Button icon="open_in_new" onClick={() => execute("open_target", { target: status.rainmeter.path ?? "" }, { success: "Opening Rainmeter", refresh: false })} disabled={!status.rainmeter.path}>
@@ -224,7 +230,7 @@ export function WidgetStudioPage() {
           <Panel className="overflow-hidden">
             <PanelHeader
               title="Desktop composition"
-              hint="Drag an enabled widget to write new WindowX / WindowY values through Rainmeter !Move."
+              hint="Drag an enabled widget to write native ShellHost positions or Rainmeter WindowX / WindowY values."
               icon="dashboard_customize"
               action={<Badge tone="cyan">{enabled.length} live</Badge>}
             />
@@ -351,7 +357,7 @@ export function WidgetStudioPage() {
           <Panel>
             <PanelHeader
               title="Widget set"
-              hint="Toggling starts or stops the Rainmeter skin immediately."
+              hint="Now Playing and Spectrum run in ShellHost; the rest use Rainmeter."
               icon="checklist"
               action={<Badge tone="muted">{enabled.length}/{widgets.length}</Badge>}
             />
@@ -367,13 +373,21 @@ export function WidgetStudioPage() {
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate text-[11px] text-on-surface">{widget.name}</span>
-                      <span className="block truncate text-[9px] text-outline">{widget.active ? "Active in Rainmeter" : widget.enabled ? "Enabled" : "Hidden"}</span>
+                      <span className="block truncate text-[9px] text-outline">
+                        {widget.runtime === "native"
+                          ? widget.warning ?? (widget.active ? "Native · live" : widget.enabled ? "Native · enabled" : "Native · hidden")
+                          : widget.active
+                            ? "Active in Rainmeter"
+                            : widget.enabled
+                              ? "Enabled"
+                              : "Hidden"}
+                      </span>
                     </span>
                   </button>
                   <Toggle
                     label={`Toggle ${widget.name}`}
                     checked={widget.enabled}
-                    disabled={!status.rainmeter.installed || busyWidget === widget.id}
+                    disabled={(widget.runtime === "native" ? !shell.available : !status.rainmeter.installed) || busyWidget === widget.id}
                     onChange={(value) => toggleWidget(widget, value)}
                   />
                 </div>
@@ -392,7 +406,9 @@ export function WidgetStudioPage() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-title-sm text-on-surface">{selected.name}</p>
-                      <p className="font-mono text-[9px] text-outline">{selected.category} · {selected.enabled ? "Enabled" : "Hidden"}</p>
+                      <p className="font-mono text-[9px] text-outline">
+                        {selected.category} · {selected.runtime === "native" ? "ShellHost" : "Rainmeter"} · {selected.enabled ? "Enabled" : "Hidden"}
+                      </p>
                     </div>
                     <Badge tone={selected.active ? "success" : "muted"} dot={selected.active}>{selected.active ? "Live" : "Idle"}</Badge>
                   </div>

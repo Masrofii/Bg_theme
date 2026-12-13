@@ -617,6 +617,7 @@ function Get-Bootstrap {
         widgetSettings = Get-WidgetSettings
         crosshair = Get-CrosshairState
         taskbar = Get-TaskbarState
+        shell = Get-ShellState
         start = Get-StartState
         profiles = @(Get-ProfileSummaries)
         downloads = $downloads

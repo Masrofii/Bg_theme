@@ -41,9 +41,12 @@ function Get-WidgetById([string]$Id) {
     return ($script:WidgetCatalog | Where-Object { $_.id -eq $Id } | Select-Object -First 1)
 }
 
+$script:StudioAppearances = @('obsidian', 'cupertino-light', 'cupertino-dark', 'liquid-glass', 'graphite')
+
 function Get-StudioSettings {
     $defaults = [ordered]@{
         theme = 'Crimson'
+        appearance = 'obsidian'
         autoTheme = $true
         autoCursor = $false
         autoCrosshair = $true
@@ -69,6 +72,8 @@ function Get-StudioSettings {
     }
     $defaults.theme = [string]$defaults.theme
     if (-not $script:ThemeRegistry.Contains($defaults.theme)) { $defaults.theme = 'Crimson' }
+    $defaults.appearance = [string]$defaults.appearance
+    if ($script:StudioAppearances -notcontains $defaults.appearance) { $defaults.appearance = 'obsidian' }
     $defaults.cursor = [string]$defaults.cursor
     $defaults.cursorShape = [string]$defaults.cursorShape
     return [pscustomobject]$defaults
@@ -77,6 +82,7 @@ function Get-StudioSettings {
 function Save-StudioSettings($Settings) {
     $payload = [ordered]@{
         theme = [string](Get-Field $Settings 'theme' 'Crimson')
+        appearance = [string](Get-Field $Settings 'appearance' 'obsidian')
         autoTheme = [bool](Get-Field $Settings 'autoTheme' $true)
         autoCursor = [bool](Get-Field $Settings 'autoCursor' $false)
         autoCrosshair = [bool](Get-Field $Settings 'autoCrosshair' $true)
@@ -264,10 +270,27 @@ function Get-WidgetItems {
     $settings = Get-WidgetSettings
     $enabled = @($settings.enabled)
     $area = Get-WorkArea
+    $shell = $null
+    try { $shell = Get-ShellState } catch { $shell = $null }
     $list = @()
     foreach ($widget in $script:WidgetCatalog) {
         $section = Get-IniSectionValues $widget.folder
         $active = ([string]$section['Active']) -eq '1'
+        $nativeKey = if ($widget.id -eq 'Player') { 'nowPlaying' } elseif ($widget.id -eq 'Visualizer') { 'spectrum' } else { '' }
+        $isNative = [bool]$nativeKey
+        $nativeWarning = ''
+        if ($isNative -and $shell) {
+            $module = Get-Field (Get-Field $shell 'modules' $null) $nativeKey $null
+            $nativeEnabled = [bool](Get-Field $module 'enabled' $false)
+            $enabled = @($enabled | Where-Object { $_ -ne $widget.id })
+            if ($nativeEnabled) { $enabled += $widget.id }
+            $active = [bool](Get-Field $module 'visible' $nativeEnabled)
+            if (-not (Get-Field $shell 'available' $false)) {
+                $nativeWarning = 'The native shell host is not installed, so this widget cannot run.'
+            } elseif (-not (Get-Field $shell 'running' $false) -and $nativeEnabled) {
+                $nativeWarning = 'The shell host is not running yet; the widget starts on the next apply.'
+            }
+        }
         $default = Get-WidgetDefaultPosition $widget
         $x = $default[0]; $y = $default[1]
         if ($section.ContainsKey('WindowX')) {
@@ -291,6 +314,8 @@ function Get-WidgetItems {
             y = $y
             width = [int]$widget.w
             height = [int]$widget.h
+            runtime = $(if ($isNative) { 'native' } else { 'rainmeter' })
+            warning = $(if ($nativeWarning) { $nativeWarning } else { $null })
         }
     }
     return @($list)
@@ -320,7 +345,9 @@ function Get-CursorPacks {
         try {
             $bytes = [int]((Get-ChildItem -LiteralPath $dir.FullName -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum)
         } catch { }
-        $parsed += [pscustomobject]@{ name = $name; shape = $shape; path = $dir.FullName; bytes = $bytes }
+        $preview = $null
+        try { $preview = Update-CursorPreview $dir.FullName } catch { $preview = $null }
+        $parsed += [pscustomobject]@{ name = $name; shape = $shape; path = $dir.FullName; bytes = $bytes; preview = $preview }
     }
     $list = @()
     foreach ($pack in $parsed) {
@@ -335,6 +362,7 @@ function Get-CursorPacks {
             active = $active
             shapes = @($available)
             bytes = [int]$pack.bytes
+            previewPath = $(if ($pack.preview) { [string]$pack.preview } else { $null })
         }
     }
     return @($list)
@@ -370,20 +398,161 @@ function Get-CrosshairState {
     }
 }
 
-function Get-TtbDesktopValues([string]$Path) {
-    $result = @{ accent = 'blur'; color = '#00000000' }
-    if (-not $Path -or -not (Test-Path -LiteralPath $Path)) { return $result }
-    try {
-        $text = [System.IO.File]::ReadAllText($Path)
-        $block = [regex]::Match($text, '"desktop_appearance"\s*:\s*\{(?<body>[^}]*)\}')
-        if ($block.Success) {
-            $accent = [regex]::Match($block.Groups['body'].Value, '"accent"\s*:\s*"([a-z]+)"')
-            $color = [regex]::Match($block.Groups['body'].Value, '"color"\s*:\s*"(#[0-9A-Fa-f]+)"')
-            if ($accent.Success) { $result.accent = $accent.Groups[1].Value }
-            if ($color.Success) { $result.color = $color.Groups[1].Value }
+$script:TtbContextMap = [ordered]@{
+    desktop = [ordered]@{ key = 'desktop_appearance'; label = 'Desktop'; changes = $false }
+    visibleWindow = [ordered]@{ key = 'visible_window_appearance'; label = 'Window on desktop'; changes = $true }
+    maximizedWindow = [ordered]@{ key = 'maximized_window_appearance'; label = 'Maximized window'; changes = $true }
+    start = [ordered]@{ key = 'start_opened_appearance'; label = 'Start open'; changes = $true }
+    search = [ordered]@{ key = 'search_opened_appearance'; label = 'Search open'; changes = $true }
+    taskView = [ordered]@{ key = 'task_view_opened_appearance'; label = 'Task View open'; changes = $true }
+    batterySaver = [ordered]@{ key = 'battery_saver_appearance'; label = 'Battery saver'; changes = $true }
+}
+$script:TtbAccents = @('blur', 'acrylic', 'clear', 'opaque', 'normal')
+
+function Get-TtbColorParts([string]$Value) {
+    if ($Value -match '^#([0-9A-Fa-f]{8})$') {
+        $hex = $Matches[1]
+        return [ordered]@{
+            alpha = [Convert]::ToInt32($hex.Substring(0, 2), 16)
+            color = ('#' + $hex.Substring(2))
+            raw = ('#' + $hex)
         }
-    } catch { }
+    }
+    if ($Value -match '^#([0-9A-Fa-f]{6})$') {
+        return [ordered]@{ alpha = 255; color = ('#' + $Matches[1]); raw = ('#FF' + $Matches[1]) }
+    }
+    return [ordered]@{ alpha = 0; color = '#000000'; raw = '#00000000' }
+}
+
+function ConvertFrom-TtbText([string]$Text) {
+    if (-not $Text) { return $null }
+    # The schema comment is a line comment. TranslucentTB writes only line comments,
+    # so stripping whole comment lines keeps valid JSON without touching strings.
+    $clean = [regex]::Replace($Text, '(?m)^\s*//.*\r?\n?', '')
+    try { return ($clean | ConvertFrom-Json) } catch { return $null }
+}
+
+function Get-TtbBlockMatch([string]$Text, [string]$Key) {
+    $keyMatch = [regex]::Match($Text, '"' + [regex]::Escape($Key) + '"\s*:\s*\{')
+    if (-not $keyMatch.Success) { return $null }
+    $open = $keyMatch.Index + $keyMatch.Length - 1
+    $depth = 0
+    $inString = $false
+    $escaped = $false
+    for ($i = $open; $i -lt $Text.Length; $i++) {
+        $ch = $Text[$i]
+        if ($inString) {
+            if ($escaped) { $escaped = $false }
+            elseif ($ch -eq '\') { $escaped = $true }
+            elseif ($ch -eq '"') { $inString = $false }
+            continue
+        }
+        if ($ch -eq '"') { $inString = $true; continue }
+        if ($ch -eq '{') { $depth++ }
+        elseif ($ch -eq '}') {
+            $depth--
+            if ($depth -le 0) {
+                return [pscustomobject]@{
+                    Start = $open
+                    Length = $i - $open + 1
+                    BodyStart = $open + 1
+                    BodyLength = $i - $open - 1
+                    Body = $Text.Substring($open + 1, $i - $open - 1)
+                }
+            }
+        }
+    }
+    return $null
+}
+
+function Get-TtbAppearanceValues($Parsed, [string]$Key) {
+    $block = Get-Field $Parsed $Key $null
+    if ($null -eq $block) { return $null }
+    $rawColor = [string](Get-Field $block 'color' '#00000000')
+    $parts = Get-TtbColorParts $rawColor
+    return [ordered]@{
+        accent = [string](Get-Field $block 'accent' 'blur')
+        color = [string]$parts.color
+        alpha = [int]$parts.alpha
+        rawColor = [string]$parts.raw
+        enabled = [bool](Get-Field $block 'enabled' $true)
+        showPeek = [bool](Get-Field $block 'show_peek' $false)
+        showLine = [bool](Get-Field $block 'show_line' $false)
+        blurRadius = [double](Get-Field $block 'blur_radius' 9.0)
+    }
+}
+
+function Get-TtbAppearances([string]$Path) {
+    $result = [ordered]@{}
+    $parsed = $null
+    if ($Path -and (Test-Path -LiteralPath $Path)) {
+        try { $parsed = ConvertFrom-TtbText ([System.IO.File]::ReadAllText($Path)) } catch { $parsed = $null }
+    }
+    foreach ($name in @($script:TtbContextMap.Keys)) {
+        $definition = $script:TtbContextMap[$name]
+        $values = Get-TtbAppearanceValues $parsed $definition.key
+        if ($null -eq $values) {
+            $values = [ordered]@{
+                accent = 'blur'
+                color = '#000000'
+                alpha = 0
+                rawColor = '#00000000'
+                enabled = $true
+                showPeek = $false
+                showLine = $false
+                blurRadius = 9.0
+            }
+        }
+        $result[$name] = [ordered]@{
+            label = [string]$definition.label
+            changes = [bool]$definition.changes
+            accent = [string]$values.accent
+            color = [string]$values.color
+            alpha = [int]$values.alpha
+            rawColor = [string]$values.rawColor
+            enabled = [bool]$values.enabled
+            showPeek = [bool]$values.showPeek
+            showLine = [bool]$values.showLine
+            blurRadius = [double]$values.blurRadius
+        }
+    }
     return $result
+}
+
+function Get-TtbDesktopValues([string]$Path) {
+    $contexts = Get-TtbAppearances $Path
+    $desktop = $contexts['desktop']
+    return @{ accent = [string]$desktop.accent; color = [string]$desktop.rawColor; alpha = [int]$desktop.alpha }
+}
+
+function Get-SystemBuildNumber {
+    return [int][Environment]::OSVersion.Version.Build
+}
+
+function Get-TaskbarAlignmentInfo {
+    $build = Get-SystemBuildNumber
+    $supported = ($build -ge 22000)
+    $raw = $null
+    try {
+        $advanced = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -ErrorAction Stop
+        $raw = $advanced.TaskbarAl
+    } catch { $raw = $null }
+    if ($null -eq $raw) {
+        $alignment = $(if ($supported) { 'center' } else { 'left' })
+        $source = 'default'
+    } else {
+        $alignment = $(if ([int]$raw -eq 0) { 'left' } else { 'center' })
+        $source = 'registry'
+    }
+    return [ordered]@{
+        supported = $supported
+        alignment = $alignment
+        raw = $raw
+        source = $source
+        build = $build
+        reason = $(if ($supported) { $null } else { 'Native taskbar alignment requires Windows 11 (build 22000 or newer). The custom dock still supports centered layouts on Windows 10.' })
+        settingsUri = 'ms-settings:taskbar'
+    }
 }
 
 function Get-TaskbarState {
@@ -391,22 +560,38 @@ function Get-TaskbarState {
     $running = [bool](Test-ProcessName 'TranslucentTB')
     $settingsPath = [string](Get-Field $ttb 'SettingsPath' '')
     $editable = [bool]($ttb.Found -and $settingsPath -and (Test-Path -LiteralPath $settingsPath))
-    $values = Get-TtbDesktopValues $settingsPath
-    $color = [string]$values.color
-    if ($color -match '^#[0-9A-Fa-f]{8}$') {
-        $color = '#' + $color.Substring(3)
-    } elseif ($color -notmatch '^#[0-9A-Fa-f]{6}$') {
-        $color = '#000000'
-    }
+    $contexts = Get-TtbAppearances $settingsPath
+    $desktop = $contexts['desktop']
+    $alignment = Get-TaskbarAlignmentInfo
+    $journalFile = Join-Path $script:Root 'taskbar\journal.json'
+    $journal = Read-JsonData $journalFile
     $detail = if (-not $ttb.Found) { 'TranslucentTB is not installed; the Windows taskbar remains unchanged.' }
         elseif (-not $editable) { 'TranslucentTB is installed, but its settings file was not found.' }
-        elseif ($running) { 'TranslucentTB is running and its desktop appearance can be edited.' }
+        elseif ($running) { 'TranslucentTB is running and every appearance context can be edited.' }
         else { 'TranslucentTB is installed but not running; changes apply the next time it starts.' }
     return [ordered]@{
         installed = [bool]$ttb.Found
         running = $running
-        accent = [string]$values.accent
-        color = $color
+        accent = [string]$desktop.accent
+        color = [string]$desktop.color
+        alpha = [int]$desktop.alpha
+        contexts = $contexts
+        alignment = [string]$alignment.alignment
+        alignmentInfo = $alignment
+        capabilities = [ordered]@{
+            win11 = [bool]$alignment.supported
+            nativeAlignment = [bool]$alignment.supported
+            materials = @($script:TtbAccents)
+            customDock = $true
+            settingsUri = 'ms-settings:taskbar'
+        }
+        journal = [ordered]@{
+            exists = [bool]$journal
+            path = $journalFile
+            createdAt = $(if ($journal) { [string](Get-Field $journal 'createdAt' '') } else { $null })
+            originalAlignment = $(if ($journal) { Get-Field $journal 'originalAlignment' $null } else { $null })
+            originalSettings = $(if ($journal) { [string](Get-Field $journal 'originalSettings' '') } else { $null })
+        }
         settingsPath = $(if ($settingsPath) { $settingsPath } else { $null })
         launchTarget = $(if ($ttb.LaunchTarget) { [string]$ttb.LaunchTarget } else { $null })
         kind = [string](Get-Field $ttb 'Kind' 'none')

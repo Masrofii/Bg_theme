@@ -1,8 +1,266 @@
 # Cursor packs, drawn cursors and the crosshair overlay.
 
+function Update-CursorPreview([string]$Directory, [switch]$Force) {
+    if (-not $Directory -or -not (Test-Path -LiteralPath $Directory)) { return $null }
+    $arrow = Join-Path $Directory 'Arrow.cur'
+    if (-not (Test-Path -LiteralPath $arrow)) { return $null }
+    $out = Join-Path $Directory 'preview.png'
+    if (-not $Force -and (Test-Path -LiteralPath $out)) {
+        try {
+            if ((Get-Item -LiteralPath $out).LastWriteTimeUtc -ge (Get-Item -LiteralPath $arrow).LastWriteTimeUtc) {
+                return $out
+            }
+        } catch { }
+    }
+    try {
+        Add-Type -AssemblyName System.Drawing -ErrorAction Stop
+        $bytes = [System.IO.File]::ReadAllBytes($arrow)
+        $count = [BitConverter]::ToUInt16($bytes, 4)
+        $entry = -1
+        $entryWidth = 0
+        for ($e = 0; $e -lt $count; $e++) {
+            $offset = 6 + $e * 16
+            $width = [int]$bytes[$offset]
+            if ($width -eq 0) { $width = 256 }
+            if ($width -eq 64) { $entry = $e; $entryWidth = 64; break }
+            if ($width -le 256 -and $width -gt $entryWidth) { $entry = $e; $entryWidth = $width }
+        }
+        if ($entry -lt 0 -or $entryWidth -le 0) { return $null }
+        $imageOffset = [int][BitConverter]::ToUInt32($bytes, 6 + $entry * 16 + 12)
+        $headerSize = [BitConverter]::ToInt32($bytes, $imageOffset)
+        if ($headerSize -lt 40) { return $null }
+        $bits = [BitConverter]::ToUInt16($bytes, $imageOffset + 14)
+        if ($bits -ne 32) { return $null }
+        $stride = $entryWidth * 4
+        $bitmap = New-Object System.Drawing.Bitmap $entryWidth, $entryWidth, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+        try {
+            for ($y = 0; $y -lt $entryWidth; $y++) {
+                for ($x = 0; $x -lt $entryWidth; $x++) {
+                    $p = $imageOffset + 40 + ($entryWidth - 1 - $y) * $stride + $x * 4
+                    $bitmap.SetPixel($x, $y, [System.Drawing.Color]::FromArgb([int]$bytes[$p + 3], [int]$bytes[$p + 2], [int]$bytes[$p + 1], [int]$bytes[$p]))
+                }
+            }
+            $scale = [Math]::Max(1, [int][Math]::Floor(256 / $entryWidth))
+            $big = New-Object System.Drawing.Bitmap ($entryWidth * $scale), ($entryWidth * $scale)
+            try {
+                $graphics = [System.Drawing.Graphics]::FromImage($big)
+                try {
+                    $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+                    $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::Half
+                    $graphics.Clear([System.Drawing.Color]::FromArgb(255, 11, 17, 19))
+                    $graphics.DrawImage($bitmap, 0, 0, $entryWidth * $scale, $entryWidth * $scale)
+                } finally { $graphics.Dispose() }
+                $temp = Join-Path $Directory ('.preview-' + [guid]::NewGuid().ToString('N') + '.png')
+                $big.Save($temp, [System.Drawing.Imaging.ImageFormat]::Png)
+                Move-Item -LiteralPath $temp -Destination $out -Force
+            } finally { $big.Dispose() }
+        } finally { $bitmap.Dispose() }
+        return $out
+    } catch {
+        return $null
+    }
+}
+
 function Get-CursorDirectory([string]$Name, [string]$Shape) {
     if ($Shape -and $Shape -ne 'Classic') { return (Join-Path $script:CursorsRoot "$Name $Shape") }
     return (Join-Path $script:CursorsRoot $Name)
+}
+
+$script:CursorJournalFile = Join-Path $script:Root 'cursor-journal.json'
+$script:CursorRegistryKey = 'HKCU:\Control Panel\Cursors'
+$script:CursorRegistryValues = @('(default)', 'Arrow', 'Help', 'AppStarting', 'Wait', 'Crosshair', 'IBeam', 'NWPen', 'No', 'SizeNS', 'SizeWE', 'SizeNWSE', 'SizeNESW', 'SizeAll', 'UpArrow', 'Hand', 'Scheme Source')
+
+function Get-CursorRegistrySnapshot {
+    $snapshot = [ordered]@{}
+    $values = Get-ItemProperty $script:CursorRegistryKey -ErrorAction SilentlyContinue
+    foreach ($name in $script:CursorRegistryValues) {
+        $value = $null
+        if ($values) {
+            if ($name -eq '(default)') { $value = $values.'(default)' }
+            else { $value = $values.$name }
+        }
+        $snapshot[$name] = $value
+    }
+    return $snapshot
+}
+
+function Set-CursorRegistrySnapshot($Snapshot) {
+    if (-not $Snapshot) { return }
+    foreach ($name in $script:CursorRegistryValues) {
+        if ($Snapshot -is [System.Collections.IDictionary]) {
+            if (-not $Snapshot.Contains($name)) { continue }
+            $value = $Snapshot[$name]
+        } else {
+            $property = $Snapshot.PSObject.Properties[$name]
+            if (-not $property) { continue }
+            $value = $property.Value
+        }
+        if ($null -eq $value) {
+            Remove-ItemProperty -Path $script:CursorRegistryKey -Name $name -ErrorAction SilentlyContinue
+            continue
+        }
+        if ($name -eq 'Scheme Source') {
+            Set-ItemProperty $script:CursorRegistryKey -Name $name -Value ([int]$value) -Type DWord
+        } else {
+            Set-ItemProperty $script:CursorRegistryKey -Name $name -Value ([string]$value)
+        }
+    }
+}
+
+function Get-CursorJournal {
+    return (Read-JsonData $script:CursorJournalFile)
+}
+
+function Save-CursorJournal([string]$Name, [string]$Shape, [string]$Scheme) {
+    $settings = Get-StudioSettings
+    $journal = [ordered]@{
+        createdAt = (Get-Date).ToString('o')
+        values = Get-CursorRegistrySnapshot
+        previousSettings = [ordered]@{ cursor = [string]$settings.cursor; cursorShape = [string]$settings.cursorShape }
+        applied = [ordered]@{ name = $Name; shape = $Shape; scheme = $Scheme }
+    }
+    Write-JsonData $script:CursorJournalFile $journal 6
+    return $journal
+}
+
+function Test-CursorProbe([string]$Arrow, [string]$Hand, [string]$Scheme) {
+    $values = Get-ItemProperty $script:CursorRegistryKey -ErrorAction SilentlyContinue
+    if (-not $values) { return $false }
+    if ([string]$values.Arrow -ne [string]$Arrow) { return $false }
+    if ($Hand -and [string]$values.Hand -ne [string]$Hand) { return $false }
+    if ($Scheme -and [string]$values.'(default)' -ne [string]$Scheme) { return $false }
+    return $true
+}
+
+function Invoke-CursorApply([string]$Name, [string]$Shape) {
+    if (-not $Name) { throw 'Choose a cursor pack.' }
+    if (-not $Shape) { $Shape = 'Classic' }
+    if ($Name -eq 'Wallpaper') { Invoke-WallpaperCursorsBuild | Out-Null }
+
+    $dir = Get-CursorDirectory $Name $Shape
+    $arrow = Join-Path $dir 'Arrow.cur'
+    $hand = Join-Path $dir 'Hand.cur'
+    if (-not (Test-Path -LiteralPath $arrow) -and $Shape -ne 'Classic') {
+        $Shape = 'Classic'
+        $dir = Get-CursorDirectory $Name $Shape
+        $arrow = Join-Path $dir 'Arrow.cur'
+        $hand = Join-Path $dir 'Hand.cur'
+    }
+    if (-not (Test-Path -LiteralPath $arrow)) {
+        throw "The cursor pack '$Name $Shape' is not installed in Documents\Teshii\Cursors."
+    }
+
+    $existing = Get-CursorJournal
+    if (-not $existing) { $existing = Save-CursorJournal $Name $Shape ("Teshii $Name" + $(if ($Shape -ne 'Classic') { " $Shape" } else { '' })) }
+    $scheme = "Teshii $Name"
+    if ($Shape -ne 'Classic') { $scheme = "Teshii $Name $Shape" }
+    $key = $script:CursorRegistryKey
+    Set-ItemProperty $key -Name Arrow -Value $arrow
+    if (Test-Path -LiteralPath $hand) { Set-ItemProperty $key -Name Hand -Value $hand }
+    Set-ItemProperty $key -Name '(default)' -Value $scheme
+    Set-ItemProperty $key -Name 'Scheme Source' -Value 1 -Type DWord
+    $values = Get-ItemProperty $key
+    $order = 'Arrow', 'Help', 'AppStarting', 'Wait', 'Crosshair', 'IBeam', 'NWPen', 'No', 'SizeNS', 'SizeWE', 'SizeNWSE', 'SizeNESW', 'SizeAll', 'UpArrow', 'Hand'
+    $list = ($order | ForEach-Object { $values.$_ }) -join ','
+    New-Item -Path "$key\Schemes" -Force | Out-Null
+    Set-ItemProperty "$key\Schemes" -Name $scheme -Value $list
+    Set-WindowsCursors
+
+    $verified = Test-CursorProbe $arrow $(if (Test-Path -LiteralPath $hand) { $hand } else { $null }) $scheme
+    if (-not $verified) {
+        Set-CursorRegistrySnapshot $existing.values
+        Set-WindowsCursors
+        throw 'Windows did not keep the requested cursor values, so the previous cursors were restored. Nothing was saved.'
+    }
+
+    $settings = Get-StudioSettings
+    $settings.cursor = $Name
+    $settings.cursorShape = $Shape
+    Save-StudioSettings $settings
+    return [ordered]@{
+        name = $Name
+        shape = $Shape
+        scheme = $scheme
+        path = $dir
+        verified = $true
+        readback = [ordered]@{
+            arrow = [string]$arrow
+            hand = $(if (Test-Path -LiteralPath $hand) { [string]$hand } else { $null })
+            scheme = [string]$scheme
+        }
+        journal = [ordered]@{ path = $script:CursorJournalFile; createdAt = [string](Get-Field $existing 'createdAt' '') }
+    }
+}
+
+function Invoke-CursorRestore([string]$Mode = 'previous') {
+    if ($Mode -ne 'previous' -and $Mode -ne 'windows') { throw "Unknown cursor restore mode '$Mode'." }
+    if ($Mode -eq 'windows') {
+        $backup = Join-Path $script:MavuikaRoot 'backup\cursors\cursors-backup.reg'
+        if (-not (Test-Path -LiteralPath $backup)) {
+            throw 'The Windows cursor backup was not found at Documents\Mavuika\backup\cursors\cursors-backup.reg.'
+        }
+        & reg.exe import $backup 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Windows did not accept the cursor backup registry file.' }
+        Set-WindowsCursors
+        $settings = Get-StudioSettings
+        $settings.cursor = ''
+        $settings.cursorShape = 'Classic'
+        Save-StudioSettings $settings
+        Remove-Item -LiteralPath $script:CursorJournalFile -Force -ErrorAction SilentlyContinue
+        return [ordered]@{ mode = 'windows'; restored = $true; backup = $backup; verified = $false; detail = 'Imported the original Windows cursor registry backup.' }
+    }
+
+    $journal = Get-CursorJournal
+    if ($journal) {
+        $snapshot = Get-Field $journal 'values' $null
+        if ($snapshot) {
+            $targetArrow = [string](Get-Field $snapshot 'Arrow' '')
+            Set-CursorRegistrySnapshot $snapshot
+            Set-WindowsCursors
+            $readback = Get-ItemProperty $script:CursorRegistryKey -ErrorAction SilentlyContinue
+            $verified = ([string]$readback.Arrow -eq $targetArrow)
+            if (-not $verified) {
+                throw 'Windows did not restore the previous cursor values. The journal was kept so you can retry.'
+            }
+            $previous = Get-Field $journal 'previousSettings' $null
+            $settings = Get-StudioSettings
+            $settings.cursor = [string](Get-Field $previous 'cursor' '')
+            $settings.cursorShape = [string](Get-Field $previous 'cursorShape' 'Classic')
+            Save-StudioSettings $settings
+            $appliedScheme = [string](Get-Field (Get-Field $journal 'applied' $null) 'scheme' '')
+            if ($appliedScheme) {
+                Remove-ItemProperty -Path "$script:CursorRegistryKey\Schemes" -Name $appliedScheme -ErrorAction SilentlyContinue
+            }
+            Remove-Item -LiteralPath $script:CursorJournalFile -Force -ErrorAction SilentlyContinue
+            return [ordered]@{
+                mode = 'previous'
+                restored = $verified
+                verified = $verified
+                journal = [ordered]@{ path = $script:CursorJournalFile; createdAt = [string](Get-Field $journal 'createdAt' '') }
+                readback = [ordered]@{ arrow = [string](Get-Field $readback 'Arrow' '') }
+                detail = 'Restored the cursors that were active before the first Studio apply.'
+            }
+        }
+    }
+
+    $backup = Join-Path $script:MavuikaRoot 'backup\cursors\cursors-backup.reg'
+    if (-not (Test-Path -LiteralPath $backup)) {
+        throw 'No previous cursor snapshot exists and the Windows cursor backup was not found.'
+    }
+    & reg.exe import $backup 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Windows did not accept the cursor backup registry file.' }
+    Set-WindowsCursors
+    $settings = Get-StudioSettings
+    $settings.cursor = ''
+    $settings.cursorShape = 'Classic'
+    Save-StudioSettings $settings
+    return [ordered]@{
+        mode = 'previous'
+        restored = $true
+        verified = $false
+        backup = $backup
+        detail = 'No Studio journal existed, so the original Windows cursor backup was imported instead.'
+    }
 }
 
 function Invoke-WallpaperCursorsBuild {
@@ -39,59 +297,6 @@ function Invoke-WallpaperCursorsBuild {
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     Write-Utf8FileAtomic -Path $sigFile -Content $sig -NoBackup
     return $true
-}
-
-function Invoke-CursorApply([string]$Name, [string]$Shape) {
-    if (-not $Name) { throw 'Choose a cursor pack.' }
-    if (-not $Shape) { $Shape = 'Classic' }
-    if ($Name -eq 'Wallpaper') { Invoke-WallpaperCursorsBuild | Out-Null }
-
-    $dir = Get-CursorDirectory $Name $Shape
-    $arrow = Join-Path $dir 'Arrow.cur'
-    $hand = Join-Path $dir 'Hand.cur'
-    if (-not (Test-Path -LiteralPath $arrow) -and $Shape -ne 'Classic') {
-        $Shape = 'Classic'
-        $dir = Get-CursorDirectory $Name $Shape
-        $arrow = Join-Path $dir 'Arrow.cur'
-        $hand = Join-Path $dir 'Hand.cur'
-    }
-    if (-not (Test-Path -LiteralPath $arrow)) {
-        throw "The cursor pack '$Name $Shape' is not installed in Documents\Teshii\Cursors."
-    }
-
-    $key = 'HKCU:\Control Panel\Cursors'
-    Set-ItemProperty $key -Name Arrow -Value $arrow
-    if (Test-Path -LiteralPath $hand) { Set-ItemProperty $key -Name Hand -Value $hand }
-    $scheme = "Teshii $Name"
-    if ($Shape -ne 'Classic') { $scheme = "Teshii $Name $Shape" }
-    Set-ItemProperty $key -Name '(default)' -Value $scheme
-    Set-ItemProperty $key -Name 'Scheme Source' -Value 1 -Type DWord
-    $values = Get-ItemProperty $key
-    $order = 'Arrow', 'Help', 'AppStarting', 'Wait', 'Crosshair', 'IBeam', 'NWPen', 'No', 'SizeNS', 'SizeWE', 'SizeNWSE', 'SizeNESW', 'SizeAll', 'UpArrow', 'Hand'
-    $list = ($order | ForEach-Object { $values.$_ }) -join ','
-    New-Item -Path "$key\Schemes" -Force | Out-Null
-    Set-ItemProperty "$key\Schemes" -Name $scheme -Value $list
-    Set-WindowsCursors
-
-    $settings = Get-StudioSettings
-    $settings.cursor = $Name
-    $settings.cursorShape = $Shape
-    Save-StudioSettings $settings
-    return [ordered]@{ name = $Name; shape = $Shape; scheme = $scheme; path = $dir }
-}
-
-function Invoke-CursorRestore {
-    $backup = Join-Path $script:MavuikaRoot 'backup\cursors\cursors-backup.reg'
-    if (-not (Test-Path -LiteralPath $backup)) {
-        throw 'The Windows cursor backup was not found at Documents\Mavuika\backup\cursors\cursors-backup.reg.'
-    }
-    & reg.exe import $backup 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'Windows did not accept the cursor backup registry file.' }
-    Set-WindowsCursors
-    $settings = Get-StudioSettings
-    $settings.cursor = ''
-    Save-StudioSettings $settings
-    return [ordered]@{ restored = $true; backup = $backup }
 }
 
 function Convert-CursorCellsToStrokes($Cells) {

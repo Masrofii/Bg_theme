@@ -93,6 +93,7 @@ export interface CursorPack {
   active: boolean;
   shapes: string[];
   bytes: number;
+  previewPath: string | null;
 }
 
 export interface WidgetItem {
@@ -106,6 +107,8 @@ export interface WidgetItem {
   y: number;
   width: number;
   height: number;
+  runtime?: "native" | "rainmeter";
+  warning?: string | null;
 }
 
 export interface WidgetSettings {
@@ -137,17 +140,93 @@ export interface CrosshairState {
   scriptAvailable: boolean;
 }
 
+export interface TaskbarContextState {
+  label: string;
+  changes: boolean;
+  accent: string;
+  color: string;
+  alpha: number;
+  rawColor: string;
+  enabled: boolean;
+  showPeek: boolean;
+  showLine: boolean;
+  blurRadius: number;
+}
+
+export interface TaskbarAlignmentInfo {
+  supported: boolean;
+  alignment: "left" | "center";
+  raw: number | null;
+  source: string;
+  build: number;
+  reason: string | null;
+  settingsUri: string;
+}
+
 export interface TaskbarState {
   installed: boolean;
   running: boolean;
   accent: string;
   color: string;
+  alpha?: number;
+  contexts?: Record<string, TaskbarContextState>;
+  alignment?: "left" | "center";
+  alignmentInfo?: TaskbarAlignmentInfo;
+  capabilities?: {
+    win11: boolean;
+    nativeAlignment: boolean;
+    materials: string[];
+    customDock: boolean;
+    settingsUri: string;
+  };
+  journal?: {
+    exists: boolean;
+    path: string;
+    createdAt: string | null;
+    originalAlignment: number | null;
+    originalSettings: string | null;
+  };
   settingsPath: string | null;
   launchTarget: string | null;
   kind: string;
   version: string | null;
   editable: boolean;
   detail: string;
+}
+
+export interface ShellModuleState {
+  label: string;
+  enabled: boolean;
+  visible: boolean;
+  widgetId?: string;
+  position?: string;
+}
+
+export interface ShellPreset {
+  id: string;
+  name: string;
+  description: string;
+  theme: string;
+  dock?: Record<string, unknown>;
+  topBar?: Record<string, unknown>;
+  launchpad?: Record<string, unknown>;
+}
+
+export interface ShellState {
+  available: boolean;
+  running: boolean;
+  pid: number | null;
+  exe: string | null;
+  configPath: string;
+  detail: string;
+  theme: string;
+  themes: string[];
+  presets: ShellPreset[];
+  autostart: { enabled: boolean; path: string; target: string | null };
+  modules: Record<string, ShellModuleState>;
+  visibility?: Record<string, boolean>;
+  media?: Record<string, unknown> | null;
+  spectrumState?: Record<string, unknown> | null;
 }
 
 export interface PinnedApp {
@@ -213,8 +292,11 @@ export interface ActivityEntry {
   tone: "info" | "success" | "error";
 }
 
+export type StudioAppearance = "obsidian" | "cupertino-light" | "cupertino-dark" | "liquid-glass" | "graphite";
+
 export interface StudioSettings {
   theme: string;
+  appearance: StudioAppearance;
   autoTheme: boolean;
   autoCursor: boolean;
   autoCrosshair: boolean;
@@ -234,6 +316,7 @@ export interface Bootstrap {
   widgetSettings: WidgetSettings;
   crosshair: CrosshairState;
   taskbar: TaskbarState;
+  shell: ShellState;
   start: StartState;
   profiles: ProfileSummary[];
   downloads: DownloadItem[];

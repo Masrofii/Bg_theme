@@ -38,6 +38,7 @@ try {
         '10-State.ps1',
         '12-Library.ps1',
         '20-Wallpapers.ps1',
+        '21-Shell.ps1',
         '22-Widgets.ps1',
         '24-Desktop.ps1',
         '26-Pointers.ps1',
@@ -62,6 +63,7 @@ try {
         'settings_update' { $data = Invoke-SettingsUpdate $script:Payload }
         'settings_reset' { $data = Invoke-SettingsReset }
         'taskbar_set' { $data = Invoke-TaskbarSet $script:Payload }
+        'taskbar_restore' { $data = Invoke-TaskbarRestore ([string](Get-Arg 'mode' 'previous')) }
         'start_pins_save' { $data = Invoke-StartPinsSave $script:Payload }
         'start_set' { $data = Invoke-StartPreferences $script:Payload }
         'start_show' { $data = Invoke-StartShow }
@@ -70,9 +72,30 @@ try {
         'widgets_toggle' { $data = Set-WidgetEnabledValue ([string](Get-Arg 'id' '')) ([bool](Get-Arg 'enabled' $false)) }
         'widget_position' { $data = Invoke-WidgetPositionSave ([string](Get-Arg 'id' '')) (Get-Arg 'x' 0) (Get-Arg 'y' 0) }
         'rainmeter_refresh' { $data = Invoke-RainmeterRefresh }
+        'shell_status' { $data = Get-ShellState }
+        'shell_set_widgets' { $data = Invoke-ShellWidgetsSet $script:Payload }
+        'shell_theme' { $data = Invoke-ShellTheme ([string](Get-Arg 'theme' '')) }
+        'shell_preset' { $data = Invoke-ShellPreset ([string](Get-Arg 'id' '')) }
+        'shell_launchpad' { $data = Invoke-ShellHostAction 'launchpad.toggle' ([ordered]@{}) 15000 }
+        'shell_open' { $data = Invoke-ShellHostAction 'open' ([ordered]@{ target = [string](Get-Arg 'target' 'studio') }) 15000 }
+        'shell_config' { $data = Invoke-ShellHostAction 'config.get' ([ordered]@{}) 10000 }
+        'shell_autostart' { $data = Invoke-ShellAutostart ([bool](Get-Arg 'enabled' $true)) }
+        'shell_stop' { $data = Invoke-ShellStop }
+        'shell_restart' { $data = Invoke-ShellRestart }
+        'media_status' { $data = Invoke-ShellHostAction 'media.status' ([ordered]@{}) 12000 }
+        'media_refresh' { $data = Invoke-ShellHostAction 'media.refresh' ([ordered]@{}) 15000 }
+        'media_command' { $data = Invoke-ShellHostAction 'media.command' $script:Payload 12000 }
+        'media_pin' { $data = Invoke-ShellHostAction 'media.pin' $script:Payload 10000 }
+        'spectrum_status' { $data = Invoke-ShellHostAction 'spectrum.status' ([ordered]@{}) 12000 }
+        'spectrum_start' { $data = Invoke-ShellHostAction 'spectrum.start' ([ordered]@{}) 15000 }
+        'spectrum_stop' { $data = Invoke-ShellHostAction 'spectrum.stop' ([ordered]@{}) 12000 }
+        'spectrum_test_tone' { $data = Invoke-ShellHostAction 'spectrum.test_tone' $script:Payload 12000 }
+        'dock_pin' { $data = Invoke-ShellHostAction 'dock.pin' $script:Payload 12000 }
+        'dock_unpin' { $data = Invoke-ShellHostAction 'dock.unpin' $script:Payload 12000 }
+        'dock_refresh' { $data = Invoke-ShellHostAction 'dock.refresh' ([ordered]@{}) 12000 }
         'cursor_save_drawn' { $data = Invoke-CursorSaveDrawn $script:Payload }
         'cursor_apply' { $data = Invoke-CursorApply ([string](Get-Arg 'name' '')) ([string](Get-Arg 'shape' 'Classic')) }
-        'cursor_restore' { $data = Invoke-CursorRestore }
+        'cursor_restore' { $data = Invoke-CursorRestore ([string](Get-Arg 'mode' 'previous')) }
         'crosshair_save' { $data = Invoke-CrosshairSave $script:Payload }
         'crosshair_start' { $data = Invoke-CrosshairStart }
         'crosshair_stop' { $data = Invoke-CrosshairStop }

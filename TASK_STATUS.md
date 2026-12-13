@@ -1,17 +1,17 @@
 # TASK_STATUS
 
 Last updated: 2026-12-13  
-Baseline commit: `e8918de` (`main`) plus the uncommitted Teshii Studio 2.0 frontend  
+Baseline commit: `6d1b89c` (`main`) plus this task-final delivery commit  
 Repository: current checkout of `origin/main`  
-Working state: the Tauri/React Studio in `studio/` is the current UI track; the PowerShell/WPF app and the native C# shell remain untouched fallbacks.
+Working state: the Tauri/React Studio in `studio/` is the current UI track; the PowerShell/WPF app remains the fallback. The persistent native shell host is part of the Studio installer.
 
 ## Snapshot
 
-Teshii Studio 2.0 adds a third frontend beside the shipping PowerShell/WPF studio and the native C# preview: a Tauri 2 desktop shell with a React/TypeScript interface over a headless PowerShell API. It implements the 14-screen Obsidian Fluent design from Stitch and reuses the existing engine for every Windows change.
+Teshii Studio 2.0 adds a third frontend beside the shipping PowerShell/WPF studio and the native C# preview: a Tauri 2 desktop shell with a React/TypeScript interface over a headless PowerShell API. It implements the 14-screen Obsidian Fluent design from Stitch and reuses the existing engine for every Windows change. This pass adds the real persistent ShellHost (Now Playing, audio spectrum, dock, menu bar, Launchpad), full taskbar-context controls, decoded cursor previews with verified apply/restore, and five selectable Studio appearances.
 
-What is real: wallpapers (photo + Lively video with verified apply and rollback), themes, taskbar materials, Start pins/accent/preferences, Rainmeter widgets, cursor packs and the 16×16 cursor editor, the crosshair overlay, profiles, the download/build queue, and readiness diagnostics.
+What is real: wallpapers (photo + Lively video with verified apply and rollback), themes, taskbar materials and per-context surfaces, Start pins/accent/preferences, Rainmeter widgets plus native Now Playing/Audio Spectrum, cursor packs and the 16×16 cursor editor, the crosshair overlay, profiles, the download/build queue, readiness diagnostics, and the custom desktop shell.
 
-What it is not: an installed replacement for the WPF app. `Teshii Studio 2.0` installs to its own per-user location, keeps writing to `Documents\Teshii`, and does not migrate or delete existing data. The WPF customizer remains the fallback.
+What it is not: a replacement for Explorer or the Windows taskbar. It installs per-user, keeps writing to `Documents\Teshii`, does not migrate or delete existing data, and leaves the native taskbar in place. The WPF customizer remains the fallback.
 
 ## Teshii Studio 2.0 (Tauri frontend)
 
@@ -25,27 +25,33 @@ What it is not: an installed replacement for the WPF app. `Teshii Studio 2.0` in
 | Wallpaper apply | `[DONE]` | Photos copy into `Wallpapers\Photos` and set the desktop wallpaper through `SystemParametersInfoW`. Videos resolve the `teshii-<id>` Lively library folder and are verified against `WallpaperLayout.json`; failure restores the previous wallpaper. |
 | Wallpaper index | `[DONE]` | 312 items indexed (12 local, 300 catalog previews), real dimensions, sizes, palette extraction, honest `PARTIAL`/`not downloaded` states. |
 | Themes | `[DONE]` | 8 presets read from the existing registry; apply writes `Palette.inc`, saves the theme, refreshes Rainmeter, and cascades cursor/Start/crosshair colour only when enabled. |
-| Taskbar | `[DONE]` | TranslucentTB surface and `#B3RRGGBB` tint written with the `//` header preserved; restart launches the Store package through `explorer.exe shell:AppsFolder\...`; invalid JSON is rejected before writing. |
+| Taskbar | `[DONE for tested paths]` | TranslucentTB settings are rewritten through a comment-preserving block parser; desktop style/tint/alpha plus all seven contexts (including visible/maximized window, Start, Search, Task View and battery saver) are written, restarted, read back and compared. A journal snapshot supports previous/Windows-default restore; real pixel sampling is reported. Native `TaskbarAl` alignment is gated to Windows 11 and was not exercisable on this Windows 10 host. |
 | Start | `[DONE]` | 10 real pins preserved, order/add/remove written to `pinned.json`; accent written to Windows colourization; suggestions/recent registry values applied and re-read for verification. Grid/list is explicitly preview-only. |
-| Widgets | `[DONE]` | 12 Rainmeter skins, enable/disable, `WindowX/Y` through `!Move`, shared style written to `Options.inc` and `widgets.json`. Unavailable Rainmeter disables the controls with the reason. |
-| Cursor | `[DONE]` | 7 packs, apply/restore through the real Windows cursor scheme, 16×16 editor writing `custom-cursor.json` and rebuilding `Cursors\Drawn\Arrow.cur`/`Hand.cur`. |
+| Widgets | `[DONE]` | 12 Rainmeter skins, enable/disable, `WindowX/Y` through `!Move`, shared style written to `Options.inc` and `widgets.json`. The Player and Visualizer widgets now drive the native ShellHost and deactivate their legacy Rainmeter skins; Rainmeter remains an explicit fallback. |
+| Cursor | `[DONE]` | 41 pack/shape entries across 35 pack folders, decoded `.cur` thumbnails, nine macOS-inspired Cupertino variants, 16×16 editor, transactional HKCU apply with registry readback and rollback, previous/Windows-backup restore. |
 | Crosshair | `[DONE]` | Reticle editor saved to `crosshair.json`; overlay start/stop/reset with real PID handling; preview mirrors geometry. |
 | Profiles | `[DONE]` | Capture/apply/export/import/delete with wallpaper asset copying, theme-only or full scope, active-profile tracking. No fake profile behaviour. |
 | Downloads | `[DONE]` | Detached builder, real `progress.json` polling, cancel flag plus process cleanup, local-file builds, 300-entry catalog preview. |
 | Setup/Diagnostics | `[DONE]` | Real versions for Windows, WebView2, PowerShell, .NET, FFmpeg, yt-dlp, Lively, Rainmeter, TranslucentTB. Windows 10 is reported as an attention state, not hidden. |
 | Sample wallpapers | `[DONE]` | Six Stitch reference scenes bundled in `studio/resources/samples`, installed to `Wallpapers\Samples`, labelled `SAMPLE` in every list. |
-| Tauri packaging | `[DONE]` | `src-tauri` with NSIS target, per-user install, bundled backend + samples, asset-protocol scope, capability set for window/dialog/fs/opener. Installer build and silent per-user install recorded in `TEST_REPORT.md`; the installed engine bootstraps against its bundled `resources\backend` and `resources\samples`. |
-| Original app preserved | `[DONE]` | No WPF/PowerShell product file was removed. The only shared edit is `Teshii.Storage.ps1` accepting a Lively layout that stores a folder path instead of `LivelyInfo.json`. |
+| Tauri packaging | `[DONE]` | `src-tauri` with NSIS target, per-user install, bundled backend + samples + self-contained `resources\shell\Teshii.ShellHost.exe`, asset-protocol scope, capability set for window/dialog/fs/opener. Installer build and silent per-user install recorded in `TEST_REPORT.md`; the installed engine bootstraps against its own bundled resources. |
+| Persistent ShellHost | `[DONE]` | Self-contained WPF host over the versioned `Teshii.ShellHost.v1` current-user named pipe: tray icon, opt-in logon shortcut, config load/merge/save, live reload, and independent lifetime from Studio. |
+| Now Playing | `[DONE]` | Real GSMTC session metadata, cached source artwork, progress and play/pause/next/previous/seek. The live desktop render showed Edge/YouTube metadata with artwork and a working transport. No synthetic track when no session exists. |
+| Audio Spectrum | `[DONE]` | Real WASAPI shared-mode loopback into a 2048-sample FFT, 8–64 logarithmic bands, peaks, RMS/peak level and device/sample-rate labels. Paused audio reports zero; a real `Alarm01.wav` loopback produced non-zero bands and a captured render. |
+| Dock, menu bar, Launchpad | `[DONE]` | Native always-on-top dock with real shell icons for pinned/running apps, magnification, labels and activation; menu bar with active app, media, clock, network/volume/battery; searchable Launchpad over 327 real Start-menu entries with real icons. Four macOS-inspired/liquid/obsidian presets apply live over IPC. |
+| Studio appearance | `[DONE]` | Obsidian, Cupertino Light, Cupertino Dark, Liquid Glass and Graphite are CSS-variable palettes persisted as `settings.appearance`; a Playwright audit verified all 5 appearances across all 14 routes with zero console errors. Appearance changes only the Studio UI, never the desktop. |
+| Original app preserved | `[DONE]` | No WPF/PowerShell product file was removed. Modified and generated cursor assets remain in the working tree. |
 
 ### Limits carried forward
 
 | Item | Status | Note |
 |---|---|---|
-| Multi-monitor / mixed DPI | `[TODO]` | Preview and placement assume the primary display; no per-monitor overrides. |
+| Multi-monitor / mixed DPI | `[TODO]` | ShellHost places windows on the primary work area; no per-monitor overrides. |
 | Start menu layout | `[PREVIEW ONLY]` | `start-layout.json` is written but the WPF Start does not read grid/list yet. |
-| Taskbar icon alignment | `[PREVIEW ONLY]` | Windows alignment remains a Windows setting. |
+| Taskbar icon alignment | `[WINDOWS 11 ONLY]` | `TaskbarAl` is written/read back on Windows 11; this Windows 10 host reports it unsupported and disables the control. The custom dock is the supported centered layout. |
+| Dock work-area reservation | `[TODO]` | The dock is an overlay; it does not reserve an AppBar exclusive zone or restore reserved space after a crash. |
 | Marketplace | `[LOCAL ONLY]` | Indexes installed assets; no remote catalog, account or telemetry by design. |
-| Signed installer / CI | `[TODO]` | NSIS output is unsigned and built locally. |
+| Signed installer / CI | `[TODO]` | NSIS output is unsigned and built locally; the bundled ShellHost is also unsigned. |
 | Localization | `[TODO]` | English only. |
 
 ## Verified environment
@@ -78,14 +84,14 @@ What it is not: an installed replacement for the WPF app. `Teshii Studio 2.0` in
 | Window chrome | `[DONE]` | Dark title bar on Windows 10; caption/text/border colours use DWM attributes on Windows 11 (build 22000+); failures are non-fatal. |
 | Settings | `[DONE]` | Atomic JSON, `.bak`, corrupt-file quarantine, per-path named mutex, range/theme/hotkey normalization. |
 | Hotkey | `[DONE for slice]` | Explicit grammar, `RegisterHotKey`, conflict reporting, safe rollback to the previous shortcut on failure. |
-| Native shell host | `[TODO]` | Start menu is owned by Studio. Closing Studio closes the menu. Requires a separate shell-host process and lifetime/journal work. |
-| Taskbar | `[TODO]` | No code. Taskbar replacement, AppBar reservation, running-window grouping and monitor placement are not started. |
-| Dock | `[TODO]` | No code. No pinned/launcher dock, magnification, autohide or drag/reorder. |
+| Native shell host | `[DONE — separate host]` | `Teshii.ShellHost.exe` is self-contained in the Studio installer, starts on demand, survives Studio closing, and is controlled over current-user IPC. |
+| Taskbar | `[DONE — TranslucentTB surface]` | The native taskbar is retained; TranslucentTB surfaces are rewritten per context with journal/restore. No Explorer replacement or AppBar taskbar is claimed. |
+| Dock | `[DONE — overlay]` | Pinned/running apps, real shell icons, magnification, labels, activation, refresh and pin removal. It does not reserve work area. |
 | Theme editor | `[TODO]` | Themes are fixed definitions. No token editor, preview, import/export or custom accent persistence. |
 | Theme store / `.teshii` packages | `[TODO]` | No package format, signing, review, or installer-free import. |
-| Recovery UI | `[TODO]` | Settings recovery is automatic and reported; there is no shell-state journal or "restore previous desktop" page. |
-| Monitor-aware placement | `[TODO]` | Start menu uses the primary work area only. Multi-monitor and mixed-DPI are unverified. |
-| Shell performance | `[IN PROGRESS]` | Catalog scan is asynchronous with a two-minute cache and explicit refresh; no process/window watchers yet because taskbar/dock do not exist. |
+| Recovery UI | `[PARTIAL]` | Taskbar journal/restore and cursor previous/Windows-backup restore are exposed per page; there is no single desktop-state recovery page. |
+| Monitor-aware placement | `[TODO]` | ShellHost uses the primary work area only. Multi-monitor and mixed-DPI are unverified. |
+| Shell performance | `[DONE for delivered host]` | Async catalog with cache, GSMTC events, WASAPI callbacks, throttled window-runtime tracking; no busy full-desktop scan. |
 
 ### Evidence
 
@@ -98,6 +104,16 @@ What it is not: an installed replacement for the WPF app. `Teshii Studio 2.0` in
 | Start menu render | Real offscreen render at 760×800 with 311 discovered applications and real shell icons. |
 | PowerShell Pester suite | 48 passed, 0 failed; 14 scripts parsed. |
 | PSScriptAnalyzer | 0 errors, 336 warnings (89 empty catch, 69 ShouldProcess, 65 Write-Host, 113 other). |
+| ShellHost build | `dotnet build src\Teshii.ShellHost -c Debug` succeeded, 0 errors (2 unused-member warnings). |
+| ShellHost IPC | `shell_restart` returned a live pid and `status` reported Now Playing, Audio Spectrum, Dock, Menu bar and Launchpad; `shell_preset liquid-glass` applied and returned the normalized state. |
+| Now Playing render | `PrintWindow` capture showed real Edge/YouTube title, artist, source artwork and 2:09 / 3:30 progress; transport commands round-tripped through GSMTC. |
+| Audio Spectrum live | With a real `Alarm01.wav` loopback, `spectrum_status` reported RMS 0.0455, peak 0.1072 and 20/40 non-zero bands; the captured widget rendered those bars. |
+| Launchpad render | 327 real applications, real shell icons, search, footer hotkey help; the scroll position now resets to the top on open. |
+| Taskbar verification | `taskbar_set` acrylic `#101418` alpha 210 returned `verified=true`; readback matched; `taskbar_restore` returned `restored=true` to the journal values. A per-context write of `visibleWindow` blur radius 17, peek and line read back the same values. |
+| Cursor verification | Applying Cupertino read back the real HKCU Arrow/Hand paths and scheme name, then `cursor_restore previous` restored Ember and deleted the consumed journal. |
+| Shell control audit | `node scripts/shell-audit.mjs` toggled Menu bar off/on through the UI, opened and closed Launchpad, restarted the host to a new live pid, and reported zero console errors. |
+| Installer ShellHost bundle | The NSIS package installs 274 files under `resources\shell`, including the self-contained `Teshii.ShellHost.exe`; the installed engine starts `%LOCALAPPDATA%\Teshii Studio\resources\shell\Teshii.ShellHost.exe` and reports it in `shell_status`. |
+| Studio appearance audit | `node scripts/theme-audit.mjs` passed 5 appearances × 14 routes (70 checks) with zero console errors. |
 | Parser/regression bug | `$input.Dispose()` typo in `Expand-ZipSafe` was caught by the suite and fixed to dispose the actual source stream. |
 
 Exact commands and outputs are in `TEST_REPORT.md`.
@@ -114,7 +130,7 @@ Exact commands and outputs are in `TEST_REPORT.md`.
 | UI action audit | `[IN PROGRESS]` | Highest-risk PowerShell paths were fixed. Native shell buttons are wired to real actions; full page-by-page audit of the legacy monolith remains. |
 | Machine-specific path removal | `[DONE for rewritten paths]` | Lively/Rainmeter/TranslucentTB/FFmpeg are discovered at runtime. Absolute paths remain only in documentation/examples. |
 | Mavuika migration | `[IN PROGRESS]` | Legacy `Documents\Mavuika` retained intentionally for user data and Rainmeter skins; migration/aliasing is not complete. |
-| Installer | `[BLOCKED]` | `iscc` is unavailable. Setup.ps1 covers the PowerShell product; it does not install the native shell. |
+| Installer | `[DONE — NSIS package]` | Tauri builds a per-user NSIS installer with backend, samples and the self-contained ShellHost. The older WPF/setup path still does not install the native C# Studio. |
 | CI / signing / release | `[TODO]` | No workflow, signing certificate, tag or release. Push was explicitly authorized. |
 
 ## PowerShell product status (unchanged areas)
@@ -129,13 +145,13 @@ The prior milestone-1 fixes remain in place and are covered by the 48-test suite
 - scoped TranslucentTB handling and dynamic dependency discovery;
 - cursor/crosshair save recovery.
 
-Known limits carried forward: no live Lively apply was re-run in this pass, no installer artifact, no multi-monitor/DPI/standard-user/clean-install matrix, and no restore journal for Windows appearance.
+Known limits carried forward: no live Lively apply was re-run in this pass, no multi-monitor/DPI/standard-user/clean-VM matrix, and the taskbar journal covers TranslucentTB/taskbar values rather than every Windows appearance surface.
 
 ## Next concrete work
 
-1. Extract the Start menu into a separate shell-host process so closing Studio does not stop enabled shell components; add a tray/status surface and lifetime journal.
-2. Build a taskbar with real running-window enumeration, activation, AppBar reservation and monitor-aware placement, then a dock that reuses the same window model.
-3. Add a theme editor that edits the existing tokens with live preview and atomic import/export; then define a reviewed `.teshii` package format.
-4. Add a recovery page that journals and restores theme, Start menu, taskbar and dock state.
+1. Reserve dock work area through an AppBar with a crash-cleanup journal, then verify multi-monitor and mixed-DPI placement.
+2. Exercise the Windows 11 `TaskbarAl` alignment path and the installed ShellHost on a clean Windows 11 VM.
+3. Add a single desktop-state recovery page that composes the existing taskbar/cursor/theme journals.
+4. Add a theme token editor and a reviewed `.teshii` package format with import/export.
 5. Migrate wallpapers/widgets/cursors/crosshair services into `Teshii.Core`/`Teshii.Infrastructure` behind parity tests, then retire the corresponding PowerShell paths.
-6. Produce an installer once `iscc` is available; add CI, signing and a clean-VM matrix.
+6. Add CI, code signing and a clean-machine install/uninstall matrix.

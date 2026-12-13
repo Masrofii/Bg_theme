@@ -102,6 +102,10 @@ function Shell() {
   const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    document.documentElement.dataset.studioTheme = data?.settings.appearance ?? "obsidian";
+  }, [data?.settings.appearance]);
+
+  useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
     const route = allRoutes.find((item) => item.to === location.pathname);
     document.title = `${route?.label ?? "Studio"} · Teshii Studio`;

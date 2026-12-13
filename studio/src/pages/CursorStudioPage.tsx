@@ -6,6 +6,7 @@ import { Button, IconButton } from "../components/ui/Button";
 import { Badge, StatusDot } from "../components/ui/Feedback";
 import { ColorField, Segmented, Toggle } from "../components/ui/Controls";
 import { Icon } from "../components/ui/Icon";
+import { fileUrl } from "../lib/bridge";
 import { cx } from "../lib/utils";
 import type { CursorPack } from "../lib/types";
 
@@ -77,6 +78,7 @@ export function CursorStudioPage() {
   const [painting, setPainting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [applyingPack, setApplyingPack] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState<"" | "previous" | "windows">("");
 
   const packs = useMemo(() => {
     const grouped = new Map<string, CursorPack[]>();
@@ -90,6 +92,7 @@ export function CursorStudioPage() {
       shapes: shapes.sort((a, b) => a.shape.localeCompare(b.shape)),
       active: shapes.some((shape) => shape.active),
       available: shapes.some((shape) => shape.available),
+      previewPath: (shapes.find((shape) => shape.active) ?? shapes.find((shape) => shape.previewPath) ?? shapes[0])?.previewPath ?? null,
       bytes: shapes.reduce((sum, shape) => sum + shape.bytes, 0),
     }));
   }, [cursors]);
@@ -173,12 +176,34 @@ export function CursorStudioPage() {
   const applyPack = async (pack: string, shape = "Classic") => {
     const key = `${pack}-${shape}`;
     setApplyingPack(key);
-    await execute("cursor_apply", { name: pack, shape }, { success: `Cursor applied: ${pack} ${shape === "Classic" ? "" : shape}` });
+    const result = await execute<{ verified: boolean; scheme: string }>(
+      "cursor_apply",
+      { name: pack, shape },
+      { refresh: false },
+    );
+    if (result) {
+      toast(`Cursor applied: ${pack}${shape === "Classic" ? "" : ` ${shape}`}`, "success", "HKCU cursor values were read back after the change.");
+      await useStudio.getState().refresh();
+    }
     setApplyingPack(null);
   };
 
-  const restore = async () => {
-    await execute("cursor_restore", {}, { success: "Windows cursor restored" });
+  const restore = async (mode: "previous" | "windows") => {
+    setRestoring(mode);
+    const result = await execute<{ restored: boolean; verified: boolean; detail?: string; backup?: string }>(
+      "cursor_restore",
+      { mode },
+      { refresh: false },
+    );
+    if (result) {
+      toast(
+        mode === "previous" ? "Previous cursor scheme restored" : "Original Windows cursor backup imported",
+        "success",
+        result.detail ?? result.backup,
+      );
+      await useStudio.getState().refresh();
+    }
+    setRestoring("");
   };
 
   return (
@@ -191,10 +216,10 @@ export function CursorStudioPage() {
           </>
         }
         title="Cursor Studio"
-        description="Draw a pixel-accurate pointer, set its hotspot, and write a real Windows .cur file. Existing packs and Windows restore stay one click away."
+        description="Draw a pixel-accurate pointer, set its hotspot, and write a real Windows .cur file. Pack thumbnails are decoded from the installed files, and every apply is read back from HKCU."
         actions={
           <>
-            <Button icon="settings_backup_restore" onClick={restore}>Restore default</Button>
+            <Button icon="settings_backup_restore" loading={restoring === "previous"} onClick={() => restore("previous")}>Restore previous</Button>
             <Button variant="primary" icon="save" loading={saving} onClick={saveAndApply}>Save & apply drawn cursor</Button>
           </>
         }
@@ -337,8 +362,17 @@ export function CursorStudioPage() {
                     selectedPack === pack.name ? "border-primary/55 bg-primary/[0.06]" : "border-outline-variant/55 bg-surface-lowest/30 hover:border-primary/30",
                   )}
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-outline-variant/50 bg-surface-high">
-                    <Icon name="arrow_selector_tool" size={17} className="text-primary" />
+                  <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-outline-variant/50 bg-[#0B1113]">
+                    {pack.previewPath ? (
+                      <img
+                        src={fileUrl(pack.previewPath)}
+                        alt={`${pack.name} cursor preview`}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <Icon name="arrow_selector_tool" size={17} className="text-primary" />
+                    )}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
@@ -361,8 +395,12 @@ export function CursorStudioPage() {
               <div className="space-y-1.5 p-3">
                 {selectedPackData.shapes.map((shape) => (
                   <div key={shape.shape} className="flex items-center gap-2 rounded-sm border border-outline-variant/40 bg-surface-lowest/30 px-2 py-1.5">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-sm border border-outline-variant/40 bg-surface-high text-primary/80">
-                      <Icon name="near_me" size={13} />
+                    <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-sm border border-outline-variant/40 bg-[#0B1113] text-primary/80">
+                      {shape.previewPath ? (
+                        <img src={fileUrl(shape.previewPath)} alt={`${shape.name} ${shape.shape} cursor preview`} loading="lazy" className="h-full w-full object-cover" />
+                      ) : (
+                        <Icon name="near_me" size={13} />
+                      )}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-[11px] text-on-surface">{shape.shape}</p>
@@ -393,9 +431,14 @@ export function CursorStudioPage() {
                   <span className="text-on-surface-variant">{value}</span>
                 </div>
               ))}
-              <Button size="sm" variant="outline" icon="settings_backup_restore" className="mt-1 w-full" onClick={restore}>
-                Restore Windows cursor
-              </Button>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <Button size="sm" variant="outline" icon="history" loading={restoring === "previous"} onClick={() => restore("previous")}>
+                  Previous
+                </Button>
+                <Button size="sm" variant="outline" icon="settings_backup_restore" loading={restoring === "windows"} onClick={() => restore("windows")}>
+                  Windows backup
+                </Button>
+              </div>
             </div>
           </Panel>
 

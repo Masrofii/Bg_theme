@@ -300,3 +300,169 @@ UI smoke passed
 | Windows 11 shell accents | NOT VERIFIED | Host is Windows 10 22H2; the setup screen reports this honestly. |
 | Remote marketplace | NOT IMPLEMENTED | Local-only by design. |
 | Localization | NOT IMPLEMENTED | English only. |
+
+---
+
+# TEST_REPORT — task-final shell/Studio pass
+
+Date: 2026-12-13  
+Host: Windows 10 Pro 22H2, 10.0.19045, x64, 1920x1080, 100% DPI  
+Artifacts: NSIS per-user installer, self-contained `Teshii.ShellHost.exe`, React Studio 2.0
+
+## 1. Build gates
+
+```powershell
+cd Documents\Teshii\studio
+npm run typecheck
+npm run tauri build
+```
+
+Actual results:
+
+```text
+> tsc --noEmit
+(no output, exit 0)
+
+prepare-bundle: backend + samples + self-contained ShellHost -> src-tauri\resources
+Teshii.ShellHost -> ...\resources\shell\ (274 files, including Teshii.ShellHost.exe)
+vite: 497 modules transformed, built in 4.65 s
+tauri: release profile finished, 1 bundle
+Teshii Studio_2.0.0_x64-setup.exe (63.27 MiB)
+```
+
+The before-build step runs:
+
+```text
+dotnet publish src\Teshii.ShellHost\Teshii.ShellHost.csproj -c Release -r win-x64
+  --self-contained true -p:PublishSingleFile=false -p:DebugType=None
+  -o studio\src-tauri\resources\shell
+```
+
+`resources\shell` contains the published host, so the installed app has no .NET SDK or
+separate desktop-runtime prerequisite.
+
+## 2. Installer and installed-resource verification
+
+The package was installed silently per-user and inspected:
+
+```text
+installer exit 0                                  -> %LOCALAPPDATA%\Teshii Studio
+resources\backend\Teshii.Api.ps1                  present
+resources\samples\*.jpg (6)                       present
+resources\shell\* (274 files)                     present
+resources\shell\Teshii.ShellHost.exe              present
+installed app launch                              pid returned
+window title / size                               "Teshii Studio" / 1456x948
+window close                                      clean exit
+```
+
+The installed backend was invoked exactly the way the Tauri app invokes it, with JSON on stdin:
+
+```powershell
+$api = "$env:LOCALAPPDATA\Teshii Studio\resources\backend\Teshii.Api.ps1"
+'{}' | powershell -NoProfile -ExecutionPolicy Bypass -File $api -Action shell_restart
+```
+
+Actual result:
+
+```text
+ok=true
+running=true  pid=10504
+exe=C:\Users\Administrator\AppData\Local\Teshii Studio\resources\shell\Teshii.ShellHost.exe
+theme=liquid-glass  dock=true  launchpad=true
+```
+
+An earlier reinstall resolved a developer `bin\Debug` copy first because the repository still exists
+in `Documents\Teshii`. The candidate order was corrected to prefer the resource-relative
+`shell\Teshii.ShellHost.exe`; the output above is from the rebuilt, reinstalled package. The live
+process path also matched the installed bundle: `...\Teshii Studio\resources\shell\Teshii.ShellHost.exe`.
+
+## 3. Live shell modules from the installed host
+
+With the installed host running, `shell_status` reported:
+
+```text
+Now Playing   Microsoft Edge session, status=playing
+              title "𝐀𝐆𝐔𝐃𝐎 𝐌𝐀̀𝐆𝐈𝐂𝐎 𝟑 - 𝘽𝙀𝙎𝙏 𝙋𝘼𝙍𝙏 ..." (source metadata)
+Spectrum      active=true, device=FxSound Speakers (FxSound Audio Enhancer)
+              48 kHz, 2 channels, RMS=0.003135, peak=0.011032, 13/40 non-zero bands
+Modules       Now Playing / Spectrum / Dock / Menu bar visible
+```
+
+`PrintWindow` captures of the installed host showed the real Now Playing artwork and Edge/YouTube
+metadata with a 0:00 / 2:21 timeline, the spectrum bars with the real device and 48 kHz label, the
+Dock with shell icons, and the Top Bar across 1920 px. The spectrum correctly reports zero/low bands
+during quiet passages; the earlier `Alarm01.wav` loopback test observed RMS 0.0455, peak 0.1072 and
+20/40 non-zero bands.
+
+## 4. UI and shell-control audits
+
+```powershell
+node scripts/smoke-ui.mjs
+node scripts/shell-audit.mjs
+node scripts/capture.mjs
+node scripts/compare-visual.mjs
+node scripts/theme-audit.mjs
+```
+
+Actual results:
+
+```text
+smoke-ui:       19 PASS, 0 FAIL, no console errors
+shell-audit:     7 PASS, 0 FAIL, no console errors
+                  Menu bar off -> live ShellHost state; on -> live state
+                  Launchpad open/close through the real host
+                  Restart host -> new live pid (installed resources\shell)
+capture:        14/14 routes captured, no console errors
+compare-visual: 14/14 screens compared; diffs written to design\stitch\diffs
+                  mean 10.7-52.1, changed 7.5-44.1%, strong 4.6-31.1%
+theme-audit:    Obsidian / Cupertino Light / Cupertino Dark / Liquid Glass / Graphite
+                x 14 routes = 70 PASS, no console errors
+```
+
+The 14-route visual comparison retains the existing Stitch references rather than a new replacement
+design. The largest deltas remain content-heavy pages (Discover, Marketplace); the Settings and
+Profiles routes are the closest matches.
+
+## 5. Taskbar per-context and cursor verification
+
+Taskbar write (real TranslucentTB settings):
+
+```text
+taskbar_set: style=acrylic, color=#101418, alpha=210,
+             contexts.visibleWindow = { enabled=true, accent=acrylic,
+             blurRadius=17, showPeek=true, showLine=true }
+result:      verified=true, state=verified
+readback:    visibleWindow.blurRadius=17, showPeek=true, showLine=true, enabled=true
+             desktop.accent=acrylic, color=#101418, alpha=210
+restore:     taskbar_restore mode=previous -> restored=true
+```
+
+Cursor transaction:
+
+```text
+cursor_apply Cupertino/Classic
+  verified=true
+  readback.arrow   ...\Cursors\Cupertino\Arrow.cur
+  readback.hand    ...\Cursors\Cupertino\Hand.cur
+  readback.scheme  Teshii Cupertino
+  journal          Documents\Teshii\cursor-journal.json
+bootstrap          settings.cursor=Cupertino, cursorShape=Classic
+cursor_restore mode=previous
+  restored=true, verified=true
+  readback.arrow   ...\Cursors\Ember\Arrow.cur
+  detail           "Restored the cursors that were active before the first Studio apply."
+  journal          removed after verification
+```
+
+## 6. Not run / limits
+
+| Item | Status | Reason |
+|---|---|---|
+| Clean-machine install | NOT RUN | Needs a disposable Windows profile/VM; the installed-resource path was verified on the build host with the repository present. |
+| Windows 11 native taskbar alignment | NOT VERIFIED | Host is Windows 10 22H2; `TaskbarAl` reports `supported=false` and the Studio control is disabled. |
+| Multi-monitor / mixed DPI | NOT RUN | Single 1920x1080 display. ShellHost uses the primary work area. |
+| Dock AppBar reservation | NOT IMPLEMENTED | Dock is an always-on-top overlay; it does not reserve work area. |
+| Signed installer | NOT RUN | No certificate; the NSIS package and bundled host are unsigned. |
+| CI / release workflow | NOT RUN | Build and install are local. |
+

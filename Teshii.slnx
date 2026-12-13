@@ -4,6 +4,7 @@
     <Project Path="src/Teshii.Core/Teshii.Core.csproj" />
     <Project Path="src/Teshii.Infrastructure/Teshii.Infrastructure.csproj" />
     <Project Path="src/Teshii.Shell.StartMenu/Teshii.Shell.StartMenu.csproj" />
+    <Project Path="src/Teshii.ShellHost/Teshii.ShellHost.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Teshii.Tests/Teshii.Tests.csproj" />

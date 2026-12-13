@@ -35,7 +35,10 @@ function Set-WidgetEnabledValue([string]$Id, [bool]$On) {
     $widget = Get-WidgetById $Id
     if (-not $widget) { throw "Unknown widget '$Id'." }
     $skin = Join-Path $script:SkinsRoot $widget.folder
-    if (-not (Test-Path -LiteralPath (Join-Path $skin $widget.ini))) {
+    $skinExists = Test-Path -LiteralPath (Join-Path $skin $widget.ini)
+    $nativeKey = if ($Id -eq 'Player') { 'nowPlaying' } elseif ($Id -eq 'Visualizer') { 'spectrum' } else { '' }
+    $isNative = [bool]$nativeKey
+    if (-not $isNative -and -not $skinExists) {
         throw "$($widget.name) skin is missing from $($script:SkinsRoot). Run setup or repair the Mavuika skins first."
     }
     $settings = Get-WidgetSettings
@@ -49,6 +52,52 @@ function Set-WidgetEnabledValue([string]$Id, [bool]$On) {
     $x = $default[0]; $y = $default[1]
     if ($section.ContainsKey('WindowX') -and [string]$section['WindowX'] -match '^-?\d+(\.\d+)?$') { $x = [int][Math]::Round([double]$section['WindowX']) }
     if ($section.ContainsKey('WindowY') -and [string]$section['WindowY'] -match '^-?\d+(\.\d+)?$') { $y = [int][Math]::Round([double]$section['WindowY']) }
+
+    if ($isNative) {
+        $nativeError = ''
+        $nativeOk = $false
+        try {
+            Invoke-ShellHostAction 'widgets.set' ([ordered]@{ $nativeKey = $On }) 18000 | Out-Null
+            $nativeOk = $true
+        } catch {
+            $nativeError = $_.Exception.Message
+        }
+        # Only one renderer may own this widget. The legacy Rainmeter Player uses
+        # WebNowPlaying, which is not reliable; keep it deactivated when the native
+        # module is enabled and deactivate it on disable as well.
+        if ($skinExists) {
+            try {
+                Set-IniSectionValues $script:RainmeterIni ([string]$widget.folder) ([ordered]@{
+                    Active = 0
+                    WindowX = $x
+                    WindowY = $y
+                })
+                $script:RainmeterIniCache = $null
+                if (Test-RainmeterRunning) {
+                    Invoke-RainmeterCommand @('!DeactivateConfig', [string]$widget.folder) | Out-Null
+                }
+            } catch { }
+        }
+        if ($nativeOk) {
+            $shell = Get-ShellState
+            $module = Get-Field (Get-Field $shell 'modules' $null) $nativeKey $null
+            $visible = [bool](Get-Field $module 'visible' $On)
+            return [ordered]@{
+                id = $Id
+                enabled = $On
+                native = $true
+                active = $visible
+                x = $x
+                y = $y
+                warning = $(if ($nativeError) { $nativeError } else { $null })
+                shell = $shell
+            }
+        }
+        if (-not $skinExists) {
+            throw "The native $($widget.name) widget could not start: $nativeError"
+        }
+        Add-Warning "The native $($widget.name) widget could not start ($nativeError). The legacy Rainmeter skin was enabled as a fallback."
+    }
 
     $values = [ordered]@{
         Active = $(if ($On) { 1 } else { 0 })
@@ -72,7 +121,7 @@ function Set-WidgetEnabledValue([string]$Id, [bool]$On) {
             Invoke-RainmeterCommand @('!DeactivateConfig', [string]$widget.folder) | Out-Null
         }
     }
-    return [ordered]@{ id = $Id; enabled = $On; x = $x; y = $y }
+    return [ordered]@{ id = $Id; enabled = $On; native = $isNative; active = $On; x = $x; y = $y }
 }
 
 function Invoke-WidgetSettingsApply($Payload) {
@@ -114,6 +163,22 @@ function Invoke-WidgetPositionSave([string]$Id, $X, $Y) {
     $area = Get-WorkArea
     $widgetX = [Math]::Max(0, [Math]::Min([int]($area.Width - 60), $widgetX))
     $widgetY = [Math]::Max(0, [Math]::Min([int]($area.Height - 40), $widgetY))
+
+    $nativeKey = if ($Id -eq 'Player') { 'nowPlaying' } elseif ($Id -eq 'Visualizer') { 'spectrum' } else { '' }
+    if ($nativeKey) {
+        $patch = [ordered]@{}
+        $patch[$nativeKey] = [ordered]@{ x = $widgetX; y = $widgetY }
+        $result = Invoke-ShellHostAction 'config.patch' ([ordered]@{ patch = $patch }) 15000
+        return [ordered]@{
+            id = $Id
+            x = $widgetX
+            y = $widgetY
+            moved = $true
+            native = $true
+            rainmeter = (Test-RainmeterRunning)
+            state = $result
+        }
+    }
 
     Set-IniSectionValues $script:RainmeterIni ([string]$widget.folder) ([ordered]@{ WindowX = $widgetX; WindowY = $widgetY })
     $script:RainmeterIniCache = $null

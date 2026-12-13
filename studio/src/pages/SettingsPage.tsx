@@ -9,12 +9,21 @@ import { Modal } from "../components/ui/Modal";
 import { Icon } from "../components/ui/Icon";
 import { copyText } from "../lib/bridge";
 import { formatBytes, formatDate, formatRelative, cx } from "../lib/utils";
+import type { StudioAppearance } from "../lib/types";
 
 const shortcuts = [
   { keys: "Ctrl K", label: "Open the command palette" },
   { keys: "Ctrl B", label: "Collapse or expand the sidebar" },
   { keys: "Ctrl Shift R", label: "Refresh local Studio state" },
   { keys: "Esc", label: "Close the active dialog or palette" },
+];
+
+const studioAppearances: { id: StudioAppearance; name: string; copy: string; colors: [string, string, string] }[] = [
+  { id: "obsidian", name: "Obsidian", copy: "Cyan on deep obsidian", colors: ["#090F11", "#161D1E", "#22D3EE"] },
+  { id: "cupertino-light", name: "Cupertino Light", copy: "macOS light surfaces", colors: ["#F5F5F7", "#FFFFFF", "#0071E3"] },
+  { id: "cupertino-dark", name: "Cupertino Dark", copy: "macOS dark surfaces", colors: ["#1C1C1E", "#2C2C2E", "#0A84FF"] },
+  { id: "liquid-glass", name: "Liquid Glass", copy: "Big Sur blue-violet", colors: ["#0A0F1A", "#172033", "#64D2FF"] },
+  { id: "graphite", name: "Graphite", copy: "Monochrome studio", colors: ["#0E0E10", "#202024", "#F5F5F7"] },
 ];
 
 export function SettingsPage() {
@@ -31,6 +40,13 @@ export function SettingsPage() {
 
   const update = (key: "autoTheme" | "autoCursor" | "autoCrosshair" | "startAccent", value: boolean) => {
     execute("settings_update", { [key]: value }, { success: value ? "Setting enabled" : "Setting disabled" });
+  };
+
+  const chooseAppearance = async (appearance: StudioAppearance) => {
+    document.documentElement.dataset.studioTheme = appearance;
+    setBusy("appearance");
+    await execute("settings_update", { appearance }, { success: "Studio appearance saved", refresh: true });
+    setBusy(null);
   };
 
   const copy = async (value: string, label: string) => {
@@ -79,6 +95,50 @@ export function SettingsPage() {
 
       <div className="mt-5 grid gap-4 xl:grid-cols-[minmax(0,1fr)_330px]">
         <div className="min-w-0 space-y-4">
+          <Panel>
+            <PanelHeader
+              title="Studio appearance"
+              hint="Changes Teshii Studio only. Wallpaper, Windows theme, taskbar, and cursor settings are untouched."
+              icon="palette"
+              action={<Badge tone="cyan">Saved in settings.json</Badge>}
+            />
+            <div className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-3">
+              {studioAppearances.map((appearance) => (
+                <button
+                  key={appearance.id}
+                  type="button"
+                  aria-pressed={settings.appearance === appearance.id}
+                  disabled={busy === "appearance"}
+                  onClick={() => chooseAppearance(appearance.id)}
+                  className={cx(
+                    "focus-ring rounded-md border p-2 text-left transition disabled:cursor-not-allowed disabled:opacity-60",
+                    settings.appearance === appearance.id
+                      ? "border-primary/60 bg-primary/[0.06] shadow-glow"
+                      : "border-outline-variant/55 bg-surface-lowest/30 hover:border-primary/30",
+                  )}
+                >
+                  <span
+                    className="flex h-12 items-end gap-1 rounded-sm border border-black/20 p-1.5"
+                    style={{ background: `linear-gradient(135deg, ${appearance.colors[0]} 0%, ${appearance.colors[1]} 100%)` }}
+                  >
+                    <span className="h-4 flex-1 rounded-[2px]" style={{ background: appearance.colors[1], opacity: 0.92 }} />
+                    <span className="h-2.5 w-8 rounded-[2px]" style={{ background: appearance.colors[2] }} />
+                  </span>
+                  <span className="mt-2 flex items-center justify-between gap-1">
+                    <span className="text-[11.5px] font-semibold text-on-surface">{appearance.name}</span>
+                    {settings.appearance === appearance.id && <Icon name="check_circle" size={13} className="text-primary" filled />}
+                  </span>
+                  <span className="mt-0.5 block text-[9.5px] text-on-surface-variant/60">{appearance.copy}</span>
+                </button>
+              ))}
+            </div>
+            <div className="border-t border-outline-variant/40 px-4 py-2.5">
+              <p className="text-[10px] leading-4 text-on-surface-variant/55">
+                Appearance is a local UI preference persisted with the rest of Studio's settings. The desktop visual theme in Theme Studio remains a separate action.
+              </p>
+            </div>
+          </Panel>
+
           <Panel>
             <PanelHeader title="Automation" hint="Stored in settings.json and read by every Studio action." icon="auto_awesome" />
             <div className="divide-y divide-outline-variant/40 px-3">

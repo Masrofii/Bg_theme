@@ -1,7 +1,9 @@
 # SHELL_ARCHITECTURE
 
 Last updated: 2026-12-13  
-Scope: the native C# desktop shell preview. The PowerShell studio remains the shipping frontend for features not listed here.
+Scope: the native C# desktop shell preview and the persistent `Teshii.ShellHost.exe` delivered with Teshii Studio 2.0. The PowerShell studio remains the shipping frontend for features not listed here.
+
+> Sections 1–10 describe the earlier `Teshii.Studio.exe` native preview and the design intent recorded before it was built. The delivered persistent shell host and Studio integration are in **§11**; where the two disagree, §11 is authoritative.
 
 ## 1. What exists today
 
@@ -23,7 +25,7 @@ Teshii.Studio.exe (Teshii.App)
        └─ shared theme resources
 ```
 
-There is no separate shell host, taskbar, dock, pinned-app service, running-window tracker or recovery page yet.
+There was no separate shell host when this native preview was written. The delivered host is described in §11 and supersedes the "planned" lifetime notes below.
 
 ## 2. Component contracts
 
@@ -171,3 +173,94 @@ No taskbar/dock code exists yet; these tables are design intent, not implemented
 - No recovery UI or shell-state transaction log.
 - No multi-monitor/mixed-DPI placement or accessibility/high-contrast verification.
 - No installer for the native shell; only `dotnet build` output.
+
+## 11. Delivered persistent ShellHost (task-final)
+
+### 11.1 Process and packaging
+
+```text
+Teshii.ShellHost.exe                     self-contained WPF, win-x64
+  ├─ App / ShellController               tray icon, hotkey, window lifetime
+  ├─ MediaSessionService                 GSMTC metadata, artwork, transport, seek
+  ├─ AudioSpectrumService                WASAPI loopback -> FFT bands
+  ├─ ShellIpcServer                      named pipe Teshii.ShellHost.v1
+  ├─ views
+  │    ├─ NowPlayingWindow               artwork, title/artist, progress, transport
+  │    ├─ SpectrumWindow                 mirrored bars + peaks, real device label
+  │    ├─ DockWindow                     pinned + running windows, magnify, labels
+  │    ├─ TopBarWindow                   active app, media, clock, network, volume, battery
+  │    └─ LaunchpadWindow                searchable Start-menu catalog, real shell icons
+  └─ ShellConfig                         Documents\Teshii\shell-host.json
+```
+
+`studio\scripts\prepare-bundle.mjs` runs `dotnet publish -c Release -r win-x64 --self-contained true`
+and copies the host to `studio\src-tauri\resources\shell`. The Tauri resource map installs it as
+`resources\shell\Teshii.ShellHost.exe`, so the installed app has no .NET SDK/runtime prerequisite.
+`21-Shell.ps1` discovers the host in this order: explicit `TESHII_SHELLHOST_EXE`, installed
+`resources\shell`, Documents\Teshii\Teshii.ShellHost.exe or `bin`, then repo Release/Debug builds.
+The current-user startup shortcut is opt-in through the Studio action `shell_autostart`.
+
+### 11.2 IPC contract
+
+- One request and one response per connection over `\\.\pipe\Teshii.ShellHost.v1`.
+- 4-byte little-endian length prefix, UTF-8 JSON, 4 MB payload cap, versioned pipe name.
+- The pipe uses the process token's default DACL, scoping it to the current user; no network or
+  cross-session endpoint is created.
+- Requests: `{ "id", "command", "args" }`; responses: `{ "ok": true, "data": ... }` or
+  `{ "ok": false, "error", "detail" }`. Studio actions forward failures; they never invent success.
+- Commands include `ping`, `status`, `config.get`, `config.patch`, `config.reload`, `theme.set`,
+  `nowplaying.show/hide`, `spectrum.show/hide/start/stop/status`, `media.status/refresh/command/pin`,
+  `dock.pin/unpin/refresh`, `launchpad.toggle`, `topbar.show/hide`, `open`, and `quit`.
+- `config.patch` performs a recursive merge, normalizes numeric ranges/positions/enums, applies the
+  live windows, saves atomically, and returns the normalized state used for readback.
+
+### 11.3 Live media and audio
+
+`MediaSessionService` uses Windows Global System Media Transport Controls. It selects a real session,
+publishes only the metadata the source app exposes, caches the real thumbnail under
+`%LOCALAPPDATA%\Teshii\ShellHost\artwork`, and forwards play/pause/next/previous/seek. If no session
+exists the widget hides its media content and the status reports `providerAvailable=false`; there is no
+synthetic track.
+
+`AudioSpectrumService` captures the default render endpoint in WASAPI shared-mode loopback, downmixes
+the samples in memory, runs a 2048-sample FFT into 8–64 logarithmic bands, and exposes bands, peaks,
+RMS and peak level. Audio is never written to disk. With paused audio the bands legitimately report
+zero; the live test used the Windows `Alarm01.wav` loopback and observed non-zero bands and RMS.
+
+### 11.4 Studio wiring
+
+`21-Shell.ps1` exposes `shell_status`, `shell_set_widgets`, `shell_theme`, `shell_preset`,
+`shell_launchpad`, `shell_open`, `shell_config`, `shell_autostart`, `shell_stop`, `shell_restart`,
+`media_*`, `spectrum_*`, and `dock_*` actions. Bootstrap includes the ShellHost state, and the Widget
+page reports the native runtime and visibility. The Player and Visualizer widget toggles drive
+ShellHost; the legacy Rainmeter skins are explicitly deactivated and remain a fallback, with a warning
+when the native host is unavailable. The four shell presets (`macos-light`, `macos-dark`,
+`liquid-glass`, `obsidian`) are applied through the same IPC path, not by editing Studio CSS.
+
+### 11.5 Taskbar path
+
+TranslucentTB's settings file is edited in place through a brace/string-aware block parser so its `//`
+comments and unrelated keys survive. Studio writes desktop style/tint/alpha and all six context blocks
+(visible window, maximized window, Start, Search, Task View, battery saver), including per-context
+material, tint, alpha, blur radius, peek and surface line. It snapshots the original file, validates
+JSON before writing, restarts TranslucentTB, reads the file back, samples real taskbar pixels, and
+returns `verified`/`saved`/`partial`. `taskbar_restore` returns to the journal or the Windows default.
+Native icon alignment is gated to Windows 11 (`TaskbarAl`); on Windows 10 the control is disabled and
+the custom dock is the supported centered layout.
+
+### 11.6 Cursor path
+
+`Update-CursorPreview` decodes each installed `.cur` into a real 256 px `preview.png`, and bootstrap
+exposes `previewPath` per pack shape. Applying a pack snapshots every HKCU cursor value into
+`Documents\Teshii\cursor-journal.json`, writes a scheme, reads every value back, and rolls back to the
+snapshot if verification fails. Restore supports the previous journal and the preserved Windows backup.
+The Studio page displays decoded thumbnails and reports the readback result instead of assuming success.
+
+### 11.7 Honest gaps in the delivered host
+
+- The dock/top bar are always-on-top overlays, not AppBar-reserved exclusive work areas.
+- Placement and sizing assume the primary monitor; mixed DPI is not verified.
+- Windows 11 native taskbar alignment is implemented but not exercised on this Windows 10 host.
+- The self-contained host increases the installer; it is unsigned, as is the rest of the NSIS package.
+- Launchpad indexing reads the current user's Start menu and `Get-StartApps`; it does not pin or remove apps.
+

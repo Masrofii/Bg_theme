@@ -6,7 +6,64 @@ Scope: Milestone 1 stability, the native C# shell preview, and the PowerShell re
 
 Each entry is based on the checked-out code, not on an old report. "Before" references are from `git show 7ae2c46:<file>`.
 
-## Fixed in the native shell / latest pass
+## Fixed in the task-final shell/Studio pass
+
+### BUG-018 — TranslucentTB JSON replacement could corrupt the next digit
+
+**Severity:** P0 (invalid taskbar settings)  
+**Evidence:** `Set-TtbJsonField` built a .NET regex replacement with `'$1'` followed by JSON text; when the suffix began with a digit, the regex engine read it as capture group `$19`. This is the class of failure that produced corrupted context values while rewriting `settings.json`.  
+**Fix:** use `${1}` in `Set-TtbJsonField`, and validate the complete JSON before the atomic write.  
+**Regression:** `taskbar_set` with acrylic/alpha returned `verified=true`; the subsequent `taskbar_restore` returned `restored=true` from the journal.
+
+### BUG-019 — Cursor apply could report success without reading Windows back
+
+**Severity:** P1 (false success, lost previous scheme)  
+**Evidence:** applying a pack wrote the HKCU values and returned success; a partially rejected write left a mixed scheme with no recovery snapshot.  
+**Fix:** snapshot every HKCU cursor value to `Documents\Teshii\cursor-journal.json`, write the synthesized scheme, read every value back, and roll back automatically on mismatch. Restore supports the previous journal and the preserved Windows backup.  
+**Regression:** Cupertino apply read back the real `Arrow.cur`/`Hand.cur`/scheme; previous restore returned `restored=true`, `verified=true`, and removed the consumed journal.
+
+### BUG-020 — Cursor pack cards showed a generic icon instead of the real pointer
+
+**Severity:** P2 (misleading preview)  
+**Evidence:** the Cursor page rendered the same `arrow_selector_tool` glyph for every pack, and several `preview.png` files were older than their `.cur` assets.  
+**Fix:** `Update-CursorPreview` decodes each `.cur` into a real 256 px `preview.png`, regenerates stale previews during bootstrap, exposes `previewPath`, and the page renders the decoded image for each pack and shape.  
+**Regression:** 41 pack/shape entries now return a preview path; visual capture confirmed distinct Cupertino light/dark thumbnails.
+
+### BUG-021 — Taskbar Studio did not expose the controls the backend implemented
+
+**Severity:** P1 (incomplete feature)  
+**Evidence:** the backend supported seven contexts, per-context material/tint/alpha/peek/line/blur radius, journal restore and readback verification, but the page exposed only a global preview.  
+**Fix:** rebuilt the page around desktop material/tint/alpha, all six non-desktop contexts, explicit peek/line/blur controls, capability-gated alignment, dock controls, shell presets, readback/pixel result and previous/Windows restore.  
+**Regression:** typecheck, UI capture and the backend verification above; the Windows 10 alignment control is visibly disabled with the real reason.
+
+### BUG-022 — Launchpad reopened at the previous scroll offset
+
+**Severity:** P2 (first screen content hidden under the search field)  
+**Evidence:** after scrolling the 327-app grid and hiding Launchpad, the next open reused the `ScrollViewer` offset; the first row was partly under the search header.  
+**Fix:** name the scroll viewer and call `ScrollToTop()` when showing the Launchpad.  
+**Regression:** rebuilt host, reopened the Launchpad and recaptured a clean top-of-list render.
+
+### BUG-023 — The installer omitted the native ShellHost
+
+**Severity:** P0 (desktop modules unavailable after install)  
+**Evidence:** `prepare-bundle.mjs` copied only `backend` and `samples`; `tauri.conf.json` listed no shell resource, so an installed app could only find a developer build by accident.  
+**Fix:** publish the host self-contained (`win-x64`, .NET desktop runtime included) into `resources\shell`, add `resources/shell/**/*` to the Tauri resource map, and add the installed resource path to ShellHost discovery.  
+**Regression:** the rebuilt installer installs 274 files under `resources\shell` including `Teshii.ShellHost.exe`; the installed engine starts that copy (recorded in `TEST_REPORT.md`).
+
+### BUG-025 — ShellHost discovery preferred a developer build over the installed host
+
+**Severity:** P1 (installed app could run the wrong binary)  
+**Evidence:** with the repository still present in `Documents\Teshii`, the installed backend resolved `Documents\Teshii\src\Teshii.ShellHost\bin\Debug\...` before its own `resources\shell\Teshii.ShellHost.exe`. That makes an installed app depend on a developer tree that will not exist on a clean machine.  
+**Fix:** move the resource-relative `shell\Teshii.ShellHost.exe` candidate (computed from the backend's own directory) ahead of all developer build paths, and add the real per-user install root `%LOCALAPPDATA%\Teshii Studio\resources\shell`.  
+**Regression:** after reinstalling, invoking the installed backend's `shell_restart` reports `exe=...\Teshii Studio\resources\shell\Teshii.ShellHost.exe` and a live pid.
+
+### BUG-024 — Studio colors were hardcoded, so only one appearance existed
+
+**Severity:** P2 (missing requested feature)  
+**Evidence:** Tailwind tokens and CSS gradients used fixed hex values; there was no appearance setting and no way to select a light/macOS/liquid variant.  
+**Fix:** convert tokens to RGB-channel CSS variables, define Obsidian/Cupertino Light/Cupertino Dark/Liquid Glass/Graphite palettes, persist `settings.appearance` in the backend, apply it on the document root, and add a Settings selector that previews each palette.  
+**Regression:** `theme-audit.mjs` applied all five appearances over all fourteen routes and checked the computed body color; 70/70 passed with no console errors.
+
 
 ### BUG-014 — Safe ZIP extraction disposed the wrong object
 

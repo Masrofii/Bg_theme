@@ -26,7 +26,9 @@ $themes = @(
     @{ Name = 'Frost';  Inner = @(216,240,255); Outer = @( 56,189,248); Bg = @( 8,20,30);  Label = 'ice blue' },
     @{ Name = 'Violet'; Inner = @(240,200,255); Outer = @(168, 85,247); Bg = @(18,10,24);  Label = 'violet neon' },
     @{ Name = 'Ember';  Inner = @(255,205,140); Outer = @(255,110, 40); Bg = @(28,14, 8);  Label = 'orange ember' },
-    @{ Name = 'Mono';   Inner = @(245,245,245); Outer = @(150,150,150); Bg = @(16,16,16);  Label = 'white + gray' }
+    @{ Name = 'Mono';   Inner = @(245,245,245); Outer = @(150,150,150); Bg = @(16,16,16);  Label = 'white + gray' },
+    @{ Name = 'Cupertino';      Inner = @(255,255,255); Outer = @(26,26,28);   Bg = @(242,242,247); Label = 'macOS light pointer'; Mac = $true },
+    @{ Name = 'Cupertino Dark'; Inner = @(28,28,30);    Outer = @(245,245,247); Bg = @(28,28,30);    Label = 'macOS dark pointer';  Mac = $true }
 )
 
 function Convert-Rgb([string]$Text) {
@@ -45,7 +47,7 @@ if ($Name) {
     if (-not $out -and $preset) { $out = $preset.Outer }
     if (-not $bg -and $preset) { $bg = $preset.Bg }
     if (-not $in -or -not $out -or -not $bg) { throw "Name '$Name' needs InnerRgb, OuterRgb and BgRgb." }
-    $themes = @(@{ Name = $Name; Inner = $in; Outer = $out; Bg = $bg; Label = 'custom palette' })
+    $themes = @(@{ Name = $Name; Inner = $in; Outer = $out; Bg = $bg; Label = 'custom palette'; Mac = [bool]$preset.Mac })
 }
 
 if (-not (Test-Path (Join-Path $srcDir 'Arrow.cur'))) {
@@ -155,6 +157,54 @@ function New-ShapeBitmap([string]$shape, [int[]]$inner, [int[]]$outer, [int]$siz
         $g.DrawLine($penInner, [single](41*$s), [single](32*$s), [single](52*$s), [single](32*$s))
         $g.DrawLine($penInner, [single](32*$s), [single](12*$s), [single](32*$s), [single](23*$s))
         $g.DrawLine($penInner, [single](32*$s), [single](41*$s), [single](32*$s), [single](52*$s))
+    }
+    elseif ($shape -eq 'MacArrow') {
+        $pts = @(
+            (New-Object System.Drawing.PointF([single](4*$s),  [single](2*$s))),
+            (New-Object System.Drawing.PointF([single](4*$s),  [single](45*$s))),
+            (New-Object System.Drawing.PointF([single](14*$s), [single](35*$s))),
+            (New-Object System.Drawing.PointF([single](22*$s), [single](58*$s))),
+            (New-Object System.Drawing.PointF([single](32*$s), [single](53*$s))),
+            (New-Object System.Drawing.PointF([single](23*$s), [single](31*$s))),
+            (New-Object System.Drawing.PointF([single](41*$s), [single](31*$s)))
+        )
+        $poly = New-Object System.Drawing.Drawing2D.GraphicsPath
+        $poly.AddPolygon($pts)
+        $shadow = New-Object System.Drawing.Drawing2D.GraphicsPath
+        $shadow.AddPolygon($pts)
+        $matrix = New-Object System.Drawing.Drawing2D.Matrix
+        $matrix.Translate([single](1.8*$s), [single](2.2*$s))
+        $shadow.Transform($matrix)
+        $g.FillPath((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(90, 0, 0, 0))), $shadow)
+        $g.FillPath((New-Object System.Drawing.SolidBrush($cIn)), $poly)
+        $outline = New-Object System.Drawing.Pen($cOut, [single](2.6*$s))
+        $outline.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+        $g.DrawPath($outline, $poly)
+        $g.DrawLine((New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(120, 255, 255, 255), [single](0.9*$s))), [single](7*$s), [single](8*$s), [single](7*$s), [single](33*$s))
+        $shadow.Dispose(); $matrix.Dispose(); $poly.Dispose(); $outline.Dispose()
+    }
+    elseif ($shape -eq 'MacHand') {
+        $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+        $path.StartFigure()
+        $path.AddBezier([single](20*$s), [single](3*$s),  [single](27*$s), [single](3*$s),  [single](29*$s), [single](19*$s), [single](29*$s), [single](29*$s))
+        $path.AddBezier([single](29*$s), [single](29*$s), [single](35*$s), [single](23*$s), [single](42*$s), [single](26*$s), [single](45*$s), [single](33*$s))
+        $path.AddBezier([single](45*$s), [single](33*$s), [single](50*$s), [single](37*$s), [single](51*$s), [single](48*$s), [single](47*$s), [single](55*$s))
+        $path.AddBezier([single](47*$s), [single](55*$s), [single](43*$s), [single](62*$s), [single](31*$s), [single](61*$s), [single](23*$s), [single](57*$s))
+        $path.AddBezier([single](23*$s), [single](57*$s), [single](16*$s), [single](54*$s), [single](12*$s), [single](47*$s), [single](11*$s), [single](40*$s))
+        $path.AddBezier([single](11*$s), [single](40*$s), [single](10*$s), [single](35*$s), [single](14*$s), [single](33*$s), [single](17*$s), [single](39*$s))
+        $path.AddBezier([single](17*$s), [single](39*$s), [single](20*$s), [single](44*$s), [single](22*$s), [single](42*$s), [single](21*$s), [single](34*$s))
+        $path.AddBezier([single](21*$s), [single](34*$s), [single](18*$s), [single](22*$s), [single](17*$s), [single](11*$s), [single](20*$s), [single](3*$s))
+        $path.CloseFigure()
+        $shadow = $path.Clone()
+        $matrix = New-Object System.Drawing.Drawing2D.Matrix
+        $matrix.Translate([single](1.6*$s), [single](2.2*$s))
+        $shadow.Transform($matrix)
+        $g.FillPath((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(90, 0, 0, 0))), $shadow)
+        $g.FillPath((New-Object System.Drawing.SolidBrush($cIn)), $path)
+        $outline = New-Object System.Drawing.Pen($cOut, [single](2.6*$s))
+        $outline.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+        $g.DrawPath($outline, $path)
+        $shadow.Dispose(); $matrix.Dispose(); $path.Dispose(); $outline.Dispose()
     }
     else {
         # Blade: angular pointer, tip at 8,5
@@ -295,6 +345,15 @@ $shapeNames = @($Shapes -split ',' | ForEach-Object { $_.Trim() } | Where-Object
 if (-not $shapeNames.Count) { $shapeNames = @('Classic') }
 
 foreach ($t in $themes) {
+    if ($t.Mac) {
+        $dir = Join-Path $outRoot $t.Name
+        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        Write-Cur (Join-Path $dir 'Arrow.cur') 'MacArrow' $t.Inner $t.Outer 4 3
+        Write-Cur (Join-Path $dir 'Hand.cur') 'MacHand' $t.Inner $t.Outer 21 3
+        Get-CurPreview (Join-Path $dir 'Arrow.cur') (Join-Path $dir 'preview.png') $t.Bg
+        if (-not $Quiet) { "$($t.Name) macOS pointer done" }
+        continue
+    }
     if ($shapeNames -contains 'Classic') {
         $dir = Join-Path $outRoot $t.Name
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
