@@ -1,0 +1,169 @@
+{
+  "name": "projects/4841267129774520419",
+  "title": "Teshii Studio Windows Customizer",
+  "visibility": "PRIVATE",
+  "createTime": "2026-12-12T21:38:40.294896Z",
+  "updateTime": "2026-12-12T21:46:43.755240Z",
+  "projectType": "DESIGN_V2",
+  "thumbnailScreenshot": {
+    "name": "projects/4841267129774520419/files/1615976464897163536",
+    "downloadUrl": "https://lh3.googleusercontent.com/aida/ALJJyrB7qH97y-NWGT76BNuBE-oqbdT8btX2B2NvAjDkLXCcNlgEChvxZWhvtuLoMJD5nq0Q_fw3r4AdWgp-ZUO82DViDtFLbAFCYluVP_cCEomOQ-QZbigVudORoKnjq3U4vzjJds32GP0jN286kZKJipOR-7ZWWPecAsjcTpIUY9YvlcDAWa6KFMvPU2Y4Q0C5Zxja4aChm3oT9ZF8jChOnEY_hNrSdBOX7BFzl4aLMAM"
+  },
+  "origin": "WEB",
+  "designTheme": {},
+  "screenInstances": [
+    {
+      "id": "node_7997919502414535094",
+      "width": 960,
+      "height": 1440,
+      "label": "Teshii Studio — Design System",
+      "sourceAsset": "assets/canvas_node_node_7997919502414535094",
+      "type": "DESIGN_SYSTEM_INSTANCE"
+    },
+    {
+      "id": "node_9176876340476463208",
+      "sourceScreen": "projects/4841267129774520419/screens/node_9176876340476463208",
+      "x": 1060,
+      "width": 1440,
+      "height": 1024,
+      "label": "Home — Live Desktop",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_16982172373946049648",
+      "sourceScreen": "projects/4841267129774520419/screens/node_16982172373946049648",
+      "x": 2600,
+      "width": 1440,
+      "height": 1024,
+      "label": "Discover",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_4464670544152607683",
+      "sourceScreen": "projects/4841267129774520419/screens/node_4464670544152607683",
+      "x": 1060,
+      "y": 1224,
+      "width": 1440,
+      "height": 1024,
+      "label": "Wallpaper Library",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_10922303149645525783",
+      "sourceScreen": "projects/4841267129774520419/screens/node_10922303149645525783",
+      "x": 2600,
+      "y": 1224,
+      "width": 1440,
+      "height": 1024,
+      "label": "Theme Studio",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_5989065200496228245",
+      "sourceScreen": "projects/4841267129774520419/screens/node_5989065200496228245",
+      "x": 1060,
+      "y": 2448,
+      "width": 1440,
+      "height": 1024,
+      "label": "Taskbar Studio",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_15100525903252207823",
+      "sourceScreen": "projects/4841267129774520419/screens/node_15100525903252207823",
+      "x": 2600,
+      "y": 2448,
+      "width": 1440,
+      "height": 1024,
+      "label": "Start Menu Studio",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_13326740470691350174",
+      "sourceScreen": "projects/4841267129774520419/screens/node_13326740470691350174",
+      "x": 1060,
+      "y": 3672,
+      "width": 1440,
+      "height": 1024,
+      "label": "Widget Studio",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_6296328474815638290",
+      "sourceScreen": "projects/4841267129774520419/screens/node_6296328474815638290",
+      "x": 2600,
+      "y": 3672,
+      "width": 1440,
+      "height": 1024,
+      "label": "Cursor Studio",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_8939777917946086672",
+      "sourceScreen": "projects/4841267129774520419/screens/node_8939777917946086672",
+      "x": 1060,
+      "y": 4896,
+      "width": 1440,
+      "height": 1024,
+      "label": "Crosshair Studio",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_12031334899067389967",
+      "sourceScreen": "projects/4841267129774520419/screens/node_12031334899067389967",
+      "x": 2600,
+      "y": 4896,
+      "width": 1440,
+      "height": 1024,
+      "label": "Theme Marketplace",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_1950911264135750963",
+      "sourceScreen": "projects/4841267129774520419/screens/node_1950911264135750963",
+      "x": 1060,
+      "y": 6120,
+      "width": 1440,
+      "height": 1024,
+      "label": "Profiles",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_5236198314029820617",
+      "sourceScreen": "projects/4841267129774520419/screens/node_5236198314029820617",
+      "x": 2600,
+      "y": 6120,
+      "width": 1440,
+      "height": 1024,
+      "label": "Downloads",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_16604804151956858666",
+      "sourceScreen": "projects/4841267129774520419/screens/node_16604804151956858666",
+      "x": 1060,
+      "y": 7344,
+      "width": 1440,
+      "height": 1024,
+      "label": "Settings",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_9064130555917169249",
+      "sourceScreen": "projects/4841267129774520419/screens/node_9064130555917169249",
+      "x": 2600,
+      "y": 7344,
+      "width": 1440,
+      "height": 1024,
+      "label": "Setup Wizard",
+      "type": "SCREEN_INSTANCE"
+    }
+  ],
+  "metadata": {
+    "userRole": "OWNER"
+  },
+  "sharingSettings": {
+    "accessType": "RESTRICTED"
+  },
+  "dataBoundary": "CONSUMER_3P"
+}

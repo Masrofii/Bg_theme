@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slider — Teshii Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body p-8 max-w-5xl mx-auto">
+
+  <header class="mb-12">
+    <h1 class="font-headline text-headline-lg mb-2" data-design-text-token="headline-lg">Slider</h1>
+    <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">
+      Precision numeric sliders for opacity, blur radius, crosshair thickness, and playback speed.
+    </p>
+  </header>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md mb-2" data-design-text-token="headline-md">continuous</h2>
+    <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-6" data-design-text-token="body-sm">
+      Continuous range control paired with a tabular monospace readout.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: slider-continuous -->
+      <label data-component-id="slider-continuous" data-component-type="slider" data-component-variant="continuous" class="flex flex-col gap-gutter-xs w-64">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Acrylic Opacity</span>
+          <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums" data-design-text-token="mono-sm">78%</span>
+        </div>
+        <input type="range" min="0" max="100" value="78" step="1" class="w-full h-1.5 rounded-full appearance-none bg-light-surface-container-highest dark:bg-dark-surface-container-highest accent-light-primary-container dark:accent-dark-primary-container cursor-pointer">
+      </label>
+    </div>
+  </section>
+
+</body>
+</html>

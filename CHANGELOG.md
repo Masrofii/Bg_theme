@@ -4,7 +4,43 @@ All notable changes to this repository are recorded here. This project does not 
 
 ## [Unreleased] — 2026-12-13
 
-### Added
+### Added — Teshii Studio 2.0 (`studio/`)
+
+- Tauri 2 desktop shell with a React 19 + TypeScript + Tailwind + Motion interface implementing all 14
+  Stitch screens (Home, Discover, Wallpaper Library, Theme, Taskbar, Start, Widgets, Cursor,
+  Crosshair, Marketplace, Profiles, Downloads, Settings, Setup).
+- Headless PowerShell API (`studio/backend/Teshii.Api.ps1`) with 35 JSON actions and modular
+  implementations under `backend/lib/`; the browser dev shell and the packaged app call the exact
+  same engine.
+- Rust `studio_action` command with `CREATE_NO_WINDOW`, stdin JSON payload, 240 s timeout, stdout
+  envelope parsing and bundled-resource discovery (`resources/backend`, `TESHII_SAMPLE_DIR`).
+- Undecorated window with custom title bar, eight `startResizeDragging` hit targets, collapsible
+  sidebar, command palette, toasts, loading/error/empty/disabled states, reduced-motion transitions
+  and bundled fonts/icons.
+- Six real sample wallpaper scenes under `studio/resources/samples`, installed to
+  `Wallpapers\Samples` and labelled `SAMPLE`.
+- NSIS per-user installer (`Teshii Studio_2.0.0_x64-setup.exe`, 10.1 MiB) with bundled backend and
+  samples, app icon set, asset-protocol scopes and capability set.
+- Playwright capture (`scripts/capture.mjs`) and pixel comparison (`scripts/compare-visual.mjs`)
+  against the Stitch reference renders, plus `scripts/prepare-bundle.mjs` and `scripts/make-icon.ps1`.
+- `design/stitch/README.md` documenting the authoritative Stitch sources, renders and diff workflow.
+
+### Fixed — Teshii Studio 2.0
+
+- Sidebar density now matches the Stitch navigation (34 px rows, 18 px icons, 11 px group labels).
+- Home's instant-switch strip labels bundled sample scenes with a `SAMPLE` chip.
+- The installed NSIS package was verified end to end on the host: silent per-user install, bundled
+  backend and samples, live Home data, maximize/restore/resize, and a UI smoke suite (14 routes,
+  command palette, sample reinstall, no console errors).
+- `open_target` treated `C:\...` as a URI scheme; drive-letter paths are now resolved as files and
+  missing programs report a clear error instead of a raw .NET exception.
+- `favicon.ico` 404 in dev mode; the window icon is now linked as `/favicon.png`.
+- The installed app failed at startup with "drive is null": Tauri returns a `\\?\` verbatim resource
+  path that PowerShell 5.1 cannot split. The path is now simplified before `-File` and
+  `TESHII_SAMPLE_DIR`, and release builds prefer their bundled samples over a dev checkout.
+- `SystemParametersInfoW` (Unicode entry point), Lively layout-folder verification, TTB JSON brace
+  corruption, TTB Store relaunch through `explorer.exe`, profile count and double-converted `dot`
+  colour were fixed during this pass.
 
 - `Teshii.slnx` and a .NET 10 WPF solution:
   - `Teshii.Core` — app/theme/settings models, contracts, theme registry, MVVM helpers.

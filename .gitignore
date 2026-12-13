@@ -16,7 +16,9 @@
 /notes.txt
 /pinned.json
 /wallpaper-palette.json
+/start-layout.json
 /Cursors/Drawn/
+/cache/
 
 # corrupted-setting quarantine copies
 *.corrupt-*

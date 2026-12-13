@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Card — Teshii Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body p-8 max-w-5xl mx-auto">
+
+  <header class="mb-12">
+    <h1 class="font-headline text-headline-lg mb-2" data-design-text-token="headline-lg">Card</h1>
+    <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">
+      Tonal obsidian containers with hairline borders for wallpapers, theme packs, widgets, and studio modules.
+    </p>
+  </header>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md mb-2" data-design-text-token="headline-md">elevated</h2>
+    <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-6" data-design-text-token="body-sm">
+      Display panels for telemetry, active desktop status, and read-only previews.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: card-elevated -->
+      <article
+        data-component-id="card-elevated"
+        data-component-type="card"
+        data-component-variant="elevated"
+        class="w-72 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md"
+      >
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div>
+            <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Obsidian Cyber</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Active Theme Pack</p>
+          </div>
+          <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-high dark:bg-dark-surface-container-high" data-design-text-token="mono-sm">v2.4</span>
+        </header>
+        <div class="h-32 rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+          <span class="material-symbols-outlined text-light-outline dark:text-dark-outline text-[32px]" aria-hidden="true">desktop_windows</span>
+        </div>
+        <div>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
+            4K 60 FPS shader wallpaper synced with taskbar acrylic tint.
+          </p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md mb-2" data-design-text-token="headline-md">action</h2>
+    <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-6" data-design-text-token="body-sm">
+      Cards with dedicated footer controls for marketplace packs, profiles, or downloads.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: card-action -->
+      <article
+        data-component-id="card-action"
+        data-component-type="card"
+        data-component-variant="action"
+        class="w-72 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md"
+      >
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div>
+            <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Nightfall Minimal</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Complete Desktop Setup</p>
+          </div>
+        </header>
+        <div>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
+            Includes taskbar dock, 2 widgets, and cyan precision cursor.
+          </p>
+        </div>
+        <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <button type="button" class="px-gutter-md py-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Preview</span>
+          </button>
+          <button type="button" class="px-gutter-md py-gutter-xs rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg hover:brightness-110 transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Apply</span>
+          </button>
+        </footer>
+      </article>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md mb-2" data-design-text-token="headline-md">interactive</h2>
+    <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-6" data-design-text-token="body-sm">
+      Selectable library tiles and clickable studio presets.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: card-interactive-2 -->
+      <div
+        role="button"
+        tabindex="0"
+        data-component-id="card-interactive-2"
+        data-component-type="card"
+        data-component-variant="interactive"
+        class="w-72 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm cursor-pointer transition-colors duration-state-change hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:border-light-primary dark:hover:border-dark-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+      >
+        <header class="flex items-center justify-between">
+          <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Rainy Tokyo 4K</h3>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">60 FPS</span>
+        </header>
+        <div>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
+            Video Wallpaper • 3840x2160
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

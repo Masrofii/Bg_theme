@@ -1,22 +1,52 @@
 # TASK_STATUS
 
 Last updated: 2026-12-13  
-Baseline commit: `6859e82` (`main`)  
+Baseline commit: `e8918de` (`main`) plus the uncommitted Teshii Studio 2.0 frontend  
 Repository: current checkout of `origin/main`  
-Working state: the native shell slice, the stability fixes, and the documentation in this pass are the current `main` work; the authorized push is the final step of this pass. No tag or release was created. See `git log` and the remote for the exact pushed state.
+Working state: the Tauri/React Studio in `studio/` is the current UI track; the PowerShell/WPF app and the native C# shell remain untouched fallbacks.
 
 ## Snapshot
 
-The PowerShell/WPF studio remains the shipping compatibility layer for wallpapers, widgets, cursors, crosshair and Rainmeter integration. A native C# WPF/.NET 10 shell now exists beside it and covers the first desktop-customization slice:
+Teshii Studio 2.0 adds a third frontend beside the shipping PowerShell/WPF studio and the native C# preview: a Tauri 2 desktop shell with a React/TypeScript interface over a headless PowerShell API. It implements the 14-screen Obsidian Fluent design from Stitch and reuses the existing engine for every Windows change.
 
-- a real Start menu backed by installed Windows applications;
-- a shared declarative theme engine (15 built-in themes);
-- atomic, recoverable settings shared by both windows;
-- a Studio shell with Overview, Start Menu, Appearance and Diagnostics pages;
-- global Start-menu hotkey registration with real conflict reporting;
-- real application launching, including packaged apps via AUMID.
+What is real: wallpapers (photo + Lively video with verified apply and rollback), themes, taskbar materials, Start pins/accent/preferences, Rainmeter widgets, cursor packs and the 16×16 cursor editor, the crosshair overlay, profiles, the download/build queue, and readiness diagnostics.
 
-What it is not yet: a replacement shell host. The Start menu window currently lives in the Studio process, and there is no taskbar, dock, theme editor, theme package store, recovery UI, or monitor-aware shell placement. Those gaps are listed explicitly below and are not presented as done.
+What it is not: an installed replacement for the WPF app. `Teshii Studio 2.0` installs to its own per-user location, keeps writing to `Documents\Teshii`, and does not migrate or delete existing data. The WPF customizer remains the fallback.
+
+## Teshii Studio 2.0 (Tauri frontend)
+
+### Delivered
+
+| Area | Status | Evidence / limits |
+|---|---|---|
+| Desktop shell | `[DONE]` | Undecorated Tauri window, custom title bar, draggable regions, eight resize hit targets, collapsible fixed sidebar, independently scrolling content, command palette (`Ctrl+K`), toast viewport, reduced-motion page transitions. |
+| Design implementation | `[DONE]` | 14 routes matching the Stitch screens: Home, Discover, Wallpaper Library, Theme, Taskbar, Start, Widgets, Cursor, Crosshair, Marketplace, Profiles, Downloads, Settings, Setup. Shared Obsidian Fluent tokens, locally bundled Alata/Instrument Sans/Red Hat Mono/Material Symbols. |
+| Backend bridge | `[DONE]` | `Teshii.Api.ps1` JSON-in/JSON-out dispatcher with 35 actions. Browser dev mode uses Vite middleware; packaged mode uses the Rust `studio_action` command. Identical contract in both. |
+| Wallpaper apply | `[DONE]` | Photos copy into `Wallpapers\Photos` and set the desktop wallpaper through `SystemParametersInfoW`. Videos resolve the `teshii-<id>` Lively library folder and are verified against `WallpaperLayout.json`; failure restores the previous wallpaper. |
+| Wallpaper index | `[DONE]` | 312 items indexed (12 local, 300 catalog previews), real dimensions, sizes, palette extraction, honest `PARTIAL`/`not downloaded` states. |
+| Themes | `[DONE]` | 8 presets read from the existing registry; apply writes `Palette.inc`, saves the theme, refreshes Rainmeter, and cascades cursor/Start/crosshair colour only when enabled. |
+| Taskbar | `[DONE]` | TranslucentTB surface and `#B3RRGGBB` tint written with the `//` header preserved; restart launches the Store package through `explorer.exe shell:AppsFolder\...`; invalid JSON is rejected before writing. |
+| Start | `[DONE]` | 10 real pins preserved, order/add/remove written to `pinned.json`; accent written to Windows colourization; suggestions/recent registry values applied and re-read for verification. Grid/list is explicitly preview-only. |
+| Widgets | `[DONE]` | 12 Rainmeter skins, enable/disable, `WindowX/Y` through `!Move`, shared style written to `Options.inc` and `widgets.json`. Unavailable Rainmeter disables the controls with the reason. |
+| Cursor | `[DONE]` | 7 packs, apply/restore through the real Windows cursor scheme, 16×16 editor writing `custom-cursor.json` and rebuilding `Cursors\Drawn\Arrow.cur`/`Hand.cur`. |
+| Crosshair | `[DONE]` | Reticle editor saved to `crosshair.json`; overlay start/stop/reset with real PID handling; preview mirrors geometry. |
+| Profiles | `[DONE]` | Capture/apply/export/import/delete with wallpaper asset copying, theme-only or full scope, active-profile tracking. No fake profile behaviour. |
+| Downloads | `[DONE]` | Detached builder, real `progress.json` polling, cancel flag plus process cleanup, local-file builds, 300-entry catalog preview. |
+| Setup/Diagnostics | `[DONE]` | Real versions for Windows, WebView2, PowerShell, .NET, FFmpeg, yt-dlp, Lively, Rainmeter, TranslucentTB. Windows 10 is reported as an attention state, not hidden. |
+| Sample wallpapers | `[DONE]` | Six Stitch reference scenes bundled in `studio/resources/samples`, installed to `Wallpapers\Samples`, labelled `SAMPLE` in every list. |
+| Tauri packaging | `[DONE]` | `src-tauri` with NSIS target, per-user install, bundled backend + samples, asset-protocol scope, capability set for window/dialog/fs/opener. Installer build and silent per-user install recorded in `TEST_REPORT.md`; the installed engine bootstraps against its bundled `resources\backend` and `resources\samples`. |
+| Original app preserved | `[DONE]` | No WPF/PowerShell product file was removed. The only shared edit is `Teshii.Storage.ps1` accepting a Lively layout that stores a folder path instead of `LivelyInfo.json`. |
+
+### Limits carried forward
+
+| Item | Status | Note |
+|---|---|---|
+| Multi-monitor / mixed DPI | `[TODO]` | Preview and placement assume the primary display; no per-monitor overrides. |
+| Start menu layout | `[PREVIEW ONLY]` | `start-layout.json` is written but the WPF Start does not read grid/list yet. |
+| Taskbar icon alignment | `[PREVIEW ONLY]` | Windows alignment remains a Windows setting. |
+| Marketplace | `[LOCAL ONLY]` | Indexes installed assets; no remote catalog, account or telemetry by design. |
+| Signed installer / CI | `[TODO]` | NSIS output is unsigned and built locally. |
+| Localization | `[TODO]` | English only. |
 
 ## Verified environment
 

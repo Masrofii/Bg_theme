@@ -1,0 +1,232 @@
+{
+  "fetchedAt": "2026-12-12T22:13:53.983Z",
+  "projectId": "4841267129774520419",
+  "projectTitle": "Teshii Studio Windows Customizer",
+  "screenCount": 14,
+  "screens": [
+    {
+      "name": "projects/4841267129774520419/screens/node_9176876340476463208",
+      "title": "Home — Live Desktop",
+      "screenshot": {},
+      "htmlCode": {
+        "name": "projects/4841267129774520419/files/node_9176876340476463208",
+        "mimeType": "text/html"
+      },
+      "width": "1440",
+      "height": "1024",
+      "deviceType": "DESKTOP",
+      "screenType": "DESIGN",
+      "label": "01-home-live-desktop",
+      "htmlFile": "screens/01-home-live-desktop.html",
+      "htmlBytes": 1352505
+    },
+    {
+      "name": "projects/4841267129774520419/screens/node_16982172373946049648",
+      "title": "Discover",
+      "screenshot": {},
+      "htmlCode": {
+        "name": "projects/4841267129774520419/files/node_16982172373946049648",
+        "mimeType": "text/html"
+      },
+      "width": "1440",
+      "height": "1024",
+      "deviceType": "DESKTOP",
+      "screenType": "DESIGN",
+      "label": "02-discover",
+      "htmlFile": "screens/02-discover.html",
+      "htmlBytes": 4022217
+    },
+    {
+      "name": "projects/4841267129774520419/screens/node_4464670544152607683",
+      "title": "Wallpaper Library",
+      "screenshot": {},
+      "htmlCode": {
+        "name": "projects/4841267129774520419/files/node_4464670544152607683",
+        "mimeType": "text/html"
+      },
+      "width": "1440",
+      "height": "1024",
+      "deviceType": "DESKTOP",
+      "screenType": "DESIGN",
+      "label": "03-wallpaper-library",
+      "htmlFile": "screens/03-wallpaper-library.html",
+      "htmlBytes": 5675506
+    },
+    {
+      "name": "projects/4841267129774520419/screens/node_10922303149645525783",
+      "title": "Theme Studio",
+      "screenshot": {},
+      "htmlCode": {
+        "name": "projects/4841267129774520419/files/node_10922303149645525783",
+        "mimeType": "text/html"
+      },
+      "width": "1440",
+      "height": "1024",
+      "deviceType": "DESKTOP",
+      "screenType": "DESIGN",
+      "label": "04-theme-studio",
+      "htmlFile": "screens/04-theme-studio.html",
+      "htmlBytes": 1005629
+    },
+    {
+      "name": "projects/4841267129774520419/screens/node_5989065200496228245",
+      "title": "Taskbar Studio",
+      "screenshot": {},
+      "htmlCode": {
+        "name": "projects/4841267129774520419/files/node_5989065200496228245",
+        "mimeType": "text/html"
+      },
+      "width": "1440",
+      "height": "1024",
+      "deviceType": "DESKTOP",
+      "screenType": "DESIGN",
+      "label": "05-taskbar-studio",
+      "htmlFile": "screens/05-taskbar-studio.html",
+      "htmlBytes": 821002
+    },
+    {
+      "name": "projects/4841267129774520419/screens/node_15100525903252207823",
+      "title": "Start Menu Studio",
+      "screenshot": {},
+      "htmlCode": {
+        "name": "projects/4841267129774520419/files/node_15100525903252207823",
+        "mimeType": "text/html"
+      },
+      "width": "1440",
+      "height": "1024",
+      "deviceType": "DESKTOP",
+      "screenType": "DESIGN",
+      "label": "06-start-menu-studio",
+      "htmlFile": "screens/06-start-menu-studio.html",
+      "htmlBytes": 1045078
+    },
+    {
+      "name": "projects/4841267129774520419/screens/node_13326740470691350174",
+      "title": "Widget Studio",
+      "screenshot": {},
+      "htmlCode": {
+        "name": "projects/4841267129774520419/files/node_13326740470691350174",
+        "mimeType": "text/html"
+      },
+      "width": "1440",
+      "height": "1024",
+      "deviceType": "DESKTOP",
+      "screenType": "DESIGN",
+      "label": "07-widget-studio",
+      "htmlFile": "screens/07-widget-studio.html",
+      "htmlBytes": 1235315
+    },
+    {
+      "name": "projects/4841267129774520419/screens/node_6296328474815638290",
+      "title": "Cursor Studio",
+      "screenshot": {},
+      "htmlCode": {
+        "name": "projects/4841267129774520419/files/node_6296328474815638290",
+        "mimeType": "text/html"
+      },
+      "width": "1440",
+      "height": "1024",
+      "deviceType": "DESKTOP",
+      "screenType": "DESIGN",
+      "label": "08-cursor-studio",
+      "htmlFile": "screens/08-cursor-studio.html",
+      "htmlBytes": 26687
+    },
+    {
+      "name": "projects/4841267129774520419/screens/node_8939777917946086672",
+      "title": "Crosshair Studio",
+      "screenshot": {},
+      "htmlCode": {
+        "name": "projects/4841267129774520419/files/node_8939777917946086672",
+        "mimeType": "text/html"
+      },
+      "width": "1440",
+      "height": "1024",
+      "deviceType": "DESKTOP",
+      "screenType": "DESIGN",
+      "label": "09-crosshair-studio",
+      "htmlFile": "screens/09-crosshair-studio.html",
+      "htmlBytes": 1336465
+    },
+    {
+      "name": "projects/4841267129774520419/screens/node_12031334899067389967",
+      "title": "Theme Marketplace",
+      "screenshot": {},
+      "htmlCode": {
+        "name": "projects/4841267129774520419/files/node_12031334899067389967",
+        "mimeType": "text/html"
+      },
+      "width": "1440",
+      "height": "1024",
+      "deviceType": "DESKTOP",
+      "screenType": "DESIGN",
+      "label": "10-theme-marketplace",
+      "htmlFile": "screens/10-theme-marketplace.html",
+      "htmlBytes": 3100310
+    },
+    {
+      "name": "projects/4841267129774520419/screens/node_1950911264135750963",
+      "title": "Profiles",
+      "screenshot": {},
+      "htmlCode": {
+        "name": "projects/4841267129774520419/files/node_1950911264135750963",
+        "mimeType": "text/html"
+      },
+      "width": "1440",
+      "height": "1024",
+      "deviceType": "DESKTOP",
+      "screenType": "DESIGN",
+      "label": "11-profiles",
+      "htmlFile": "screens/11-profiles.html",
+      "htmlBytes": 27207
+    },
+    {
+      "name": "projects/4841267129774520419/screens/node_5236198314029820617",
+      "title": "Downloads",
+      "screenshot": {},
+      "htmlCode": {
+        "name": "projects/4841267129774520419/files/node_5236198314029820617",
+        "mimeType": "text/html"
+      },
+      "width": "1440",
+      "height": "1024",
+      "deviceType": "DESKTOP",
+      "screenType": "DESIGN",
+      "label": "12-downloads",
+      "htmlFile": "screens/12-downloads.html",
+      "htmlBytes": 24818
+    },
+    {
+      "name": "projects/4841267129774520419/screens/node_16604804151956858666",
+      "title": "Settings",
+      "screenshot": {},
+      "htmlCode": {
+        "name": "projects/4841267129774520419/files/node_16604804151956858666",
+        "mimeType": "text/html"
+      },
+      "width": "1440",
+      "height": "1024",
+      "deviceType": "DESKTOP",
+      "screenType": "DESIGN",
+      "label": "13-settings",
+      "htmlFile": "screens/13-settings.html",
+      "htmlBytes": 25448
+    },
+    {
+      "name": "projects/4841267129774520419/screens/node_9064130555917169249",
+      "title": "Setup Wizard",
+      "screenshot": {},
+      "htmlCode": {
+        "name": "projects/4841267129774520419/files/node_9064130555917169249",
+        "mimeType": "text/html"
+      },
+      "width": "1440",
+      "height": "1024",
+      "deviceType": "DESKTOP",
+      "screenType": "DESIGN",
+      "label": "14-setup-wizard",
+      "htmlFile": "screens/14-setup-wizard.html",
+      "htmlBytes": 14412
+    }
+  ]
+}

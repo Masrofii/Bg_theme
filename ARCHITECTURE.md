@@ -1,46 +1,47 @@
-# ARCHITECTURE
+﻿# ARCHITECTURE
 
 Last updated: 2026-12-13  
-Baseline: `6859e82` plus the native shell slice and stability fixes in this pass.
+Baseline: `e8918de` plus the Tauri/React Studio 2.0 frontend in `studio/`.
 
-## 1. Two frontends, one product
+## 1. Three frontends, one product
 
-The repository currently contains two cooperating implementations:
+The repository currently contains three cooperating implementations:
 
 | Frontend | Status | Scope |
 |---|---|---|
 | PowerShell 5.1 + WPF (`Teshii Studio.ps1`) | Shipping compatibility layer | Wallpapers, video/car scenes, widgets, Rainmeter, cursors, crosshair, setup, legacy Start overlay. |
 | C# WPF / .NET 10 (`Teshii.Studio.exe`) | Native shell preview | Real Start menu, shared theme engine, atomic settings, Studio overview/settings/diagnostics, global hotkey. |
+| Tauri 2 + React (`studio/`) | New UI track | 14-screen Obsidian Fluent suite over a headless PowerShell API: wallpapers, themes, taskbar, Start, widgets, cursors, crosshair, profiles, downloads, diagnostics. |
 
-Both use the same TESHIISAN black/crimson identity and the same per-user data root convention. The native shell does not delete, rename or migrate PowerShell user data. Until each native service passes parity tests, the PowerShell implementation remains the source of truth for that feature.
+All three use the same TESHIISAN identity and the per-user data root `Documents\Teshii`. The Tauri frontend does not delete, rename or migrate existing data, and it calls the same engine scripts the WPF app uses. Until each native service passes parity tests, the PowerShell implementation remains the source of truth for that feature.
 
-The native shell is a preview, not an installed replacement: `Setup.ps1` does not copy it, there is no installer artifact, and the Start menu still runs inside the Studio process.
+The Tauri app is buildable and runnable, but it is not installed by `Setup.ps1`; the WPF customizer remains the fallback.
 
 ## 2. PowerShell frontend
 
 ```text
 setup.bat / Setup.ps1
-  ├─ copies app scripts/assets into Documents\Teshii
-  ├─ installs Rainmeter skins and starter assets
-  ├─ backs up wallpaper/cursor state
-  └─ creates shortcuts/startup entry
+  â”œâ”€ copies app scripts/assets into Documents\Teshii
+  â”œâ”€ installs Rainmeter skins and starter assets
+  â”œâ”€ backs up wallpaper/cursor state
+  â””â”€ creates shortcuts/startup entry
 
 Teshii Studio.ps1 (WPF shell, single instance)
-  ├─ Teshii.Storage.ps1       atomic settings/recovery, ZIP safety, dependency discovery,
-  │                           Lively apply verification/rollback
-  ├─ settings.json            studio preferences (atomic, .bak, recovery)
-  ├─ widgets.json             widget visibility/options (atomic)
-  ├─ widget-packs.json        imported pack list + review/trust hashes (atomic)
-  ├─ crosshair.json           overlay settings/drawing (atomic)
-  ├─ custom-cursor.json       user cursor strokes (atomic)
-  ├─ last-applied.json        active wallpaper state (atomic, confirmed apply only)
-  ├─ jobs                     Start-Job media/download workers + dispatcher poll
-  ├─ Crosshair.ps1            separate click-through overlay process
-  ├─ Build-VideoWallpaper.ps1 probe → FFmpeg loop → probe → Lively
-  ├─ Build-CarWallpaper.ps1   procedural HTML scene → Lively
-  ├─ Build-Cursors.ps1        built-in cursor schemes
-  ├─ Build-CustomCursor.ps1   user drawing → .cur files
-  └─ TeshiiStart.ps1          optional legacy Start-menu/search overlay
+  â”œâ”€ Teshii.Storage.ps1       atomic settings/recovery, ZIP safety, dependency discovery,
+  â”‚                           Lively apply verification/rollback
+  â”œâ”€ settings.json            studio preferences (atomic, .bak, recovery)
+  â”œâ”€ widgets.json             widget visibility/options (atomic)
+  â”œâ”€ widget-packs.json        imported pack list + review/trust hashes (atomic)
+  â”œâ”€ crosshair.json           overlay settings/drawing (atomic)
+  â”œâ”€ custom-cursor.json       user cursor strokes (atomic)
+  â”œâ”€ last-applied.json        active wallpaper state (atomic, confirmed apply only)
+  â”œâ”€ jobs                     Start-Job media/download workers + dispatcher poll
+  â”œâ”€ Crosshair.ps1            separate click-through overlay process
+  â”œâ”€ Build-VideoWallpaper.ps1 probe â†’ FFmpeg loop â†’ probe â†’ Lively
+  â”œâ”€ Build-CarWallpaper.ps1   procedural HTML scene â†’ Lively
+  â”œâ”€ Build-Cursors.ps1        built-in cursor schemes
+  â”œâ”€ Build-CustomCursor.ps1   user drawing â†’ .cur files
+  â””â”€ TeshiiStart.ps1          optional legacy Start-menu/search overlay
 ```
 
 ### Main data locations
@@ -70,49 +71,49 @@ The Mavuika folder name is a legacy compatibility path used by the installer, ca
 | `Teshii.App` | `net10.0-windows`, `WinExe` | `Teshii.Studio.exe`: Studio shell, pages, single instance, hotkey lifetime, smoke mode. |
 | `Teshii.Tests` | `net10.0-windows`, xUnit | Settings, themes, Start menu, catalog, hotkey, offscreen render. |
 
-Dependency direction is one-way: `App → Infrastructure → Core` and `App → Shell.StartMenu → Core`. The shell library does not reference the Studio app.
+Dependency direction is one-way: `App â†’ Infrastructure â†’ Core` and `App â†’ Shell.StartMenu â†’ Core`. The shell library does not reference the Studio app.
 
 ### Runtime composition
 
 ```text
 Teshii.Studio.exe
   App.OnStartup
-    ├─ single-instance mutex (skipped for --smoke-test)
-    ├─ ensure %LOCALAPPDATA%\TESHIISAN data/log directories
-    ├─ AtomicJsonSettingsStore.LoadAsync
-    │    ├─ valid main file
-    │    ├─ corrupt main → quarantine, recover .bak
-    │    └─ no file → defaults, no write
-    ├─ ThemeRegistry.Get(settings.ThemeId)
-    ├─ WindowsAppCatalog + ShellAppLauncher + CachingAppCatalog
-    └─ MainWindow
-         ├─ fixed sidebar (never scrolls)
-         ├─ page ScrollViewer (independent)
-         ├─ Overview / Start Menu / Appearance / Diagnostics
-         ├─ RegisterHotKey on the window handle
-         └─ owns StartMenuWindow
+    â”œâ”€ single-instance mutex (skipped for --smoke-test)
+    â”œâ”€ ensure %LOCALAPPDATA%\TESHIISAN data/log directories
+    â”œâ”€ AtomicJsonSettingsStore.LoadAsync
+    â”‚    â”œâ”€ valid main file
+    â”‚    â”œâ”€ corrupt main â†’ quarantine, recover .bak
+    â”‚    â””â”€ no file â†’ defaults, no write
+    â”œâ”€ ThemeRegistry.Get(settings.ThemeId)
+    â”œâ”€ WindowsAppCatalog + ShellAppLauncher + CachingAppCatalog
+    â””â”€ MainWindow
+         â”œâ”€ fixed sidebar (never scrolls)
+         â”œâ”€ page ScrollViewer (independent)
+         â”œâ”€ Overview / Start Menu / Appearance / Diagnostics
+         â”œâ”€ RegisterHotKey on the window handle
+         â””â”€ owns StartMenuWindow
 ```
 
 ### Start menu flow
 
 ```text
 hotkey / Open Start button
-  → StartMenuWindow created lazily with active theme + saved settings
-  → Show() / Activate() / focus search or list
-  → WindowsAppCatalog.LoadAsync (cached for 2 minutes)
-      ├─ enumerate per-user and all-user Start-menu Programs folders
-      │    ├─ .lnk, .url, .appref-ms
-      │    ├─ skip uninstall/readme/license/website noise
-      │    ├─ real shell icon via SHGetFileInfo
-      │    └─ category from first relative folder
-      └─ powershell -NoProfile Get-StartApps
-           └─ keep packaged AUMIDs containing '!'
-  → deduplicate by display name, case-insensitive
-  → in-memory search over name/category
-  → launch selected entry
-      ├─ shortcut: Process.Start(UseShellExecute=true)
-      └─ packaged: explorer.exe shell:AppsFolder\<AUMID>
-  → success hides the menu; failure shows the real error and stays open
+  â†’ StartMenuWindow created lazily with active theme + saved settings
+  â†’ Show() / Activate() / focus search or list
+  â†’ WindowsAppCatalog.LoadAsync (cached for 2 minutes)
+      â”œâ”€ enumerate per-user and all-user Start-menu Programs folders
+      â”‚    â”œâ”€ .lnk, .url, .appref-ms
+      â”‚    â”œâ”€ skip uninstall/readme/license/website noise
+      â”‚    â”œâ”€ real shell icon via SHGetFileInfo
+      â”‚    â””â”€ category from first relative folder
+      â””â”€ powershell -NoProfile Get-StartApps
+           â””â”€ keep packaged AUMIDs containing '!'
+  â†’ deduplicate by display name, case-insensitive
+  â†’ in-memory search over name/category
+  â†’ launch selected entry
+      â”œâ”€ shortcut: Process.Start(UseShellExecute=true)
+      â””â”€ packaged: explorer.exe shell:AppsFolder\<AUMID>
+  â†’ success hides the menu; failure shows the real error and stays open
 ```
 
 The menu closes on deactivation and Escape, uses a real clock timer, and offers a Windows app-list fallback (`shell:AppsFolder`) with a visible error if Explorer refuses. Refresh bypasses the cache. No application rows are synthesized when discovery fails; the error is displayed.
@@ -150,74 +151,110 @@ Tests assert unique ids, valid token formats, range checks and WCAG contrast for
 
 The Start menu is a `Window` owned by `MainWindow`. Hiding keeps it alive; settings changes discard and recreate it; closing the Studio calls `Shutdown()` on it. This is the main structural gap before the native shell can replace Explorer-adjacent components. A separate shell host, taskbar, dock and recovery journal are planned but not implemented.
 
-## 4. PowerShell runtime flows
+## 4. Teshii Studio 2.0 (Tauri + React)
+
+`studio/` is the third frontend. It renders the 14-screen Obsidian Fluent design in WebView2 and
+performs every Windows change through the same local engine the WPF app uses.
+
+```text
+React 19 + TypeScript + Tailwind + Motion (HashRouter)
+  â”œâ”€ shell: TitleBar Â· Sidebar Â· CommandPalette Â· ToastViewport Â· WindowResizeEdges
+  â”œâ”€ 14 routes under src/pages, shared kit under src/components
+  â””â”€ src/lib/bridge.ts
+       â”œâ”€ browser â†’ POST /api/action â†’ Vite middleware â†’ powershell -File backend/Teshii.Api.ps1
+       â””â”€ desktop â†’ invoke("studio_action")
+                      â””â”€ Rust spawns powershell.exe ... Teshii.Api.ps1 -Action <name>
+                           â””â”€ stdout envelope: { ok, data, error, detail, warnings }
+```
+
+- `Teshii.Api.ps1` is a one-action-per-process dispatcher. Modules in `backend/lib/` are dot-sourced
+  in order; the payload arrives as JSON on stdin and `$script:Payload`. Only the envelope is written
+  to stdout, so the host can parse one object.
+- The browser middleware and the Rust command produce an identical contract. There is no mock data
+  path: if the engine fails, the UI shows the error and keeps the previous state.
+- Media is served by `convertFileSrc` (asset protocol) in the desktop app and by `/api/file` in the
+  browser. Asset scopes cover `$DOCUMENT/Teshii/**`, the Rainmeter skin tree, the Lively library and
+  bundled samples under `$RESOURCE/resources/samples/**`.
+- The window is undecorated. Dragging uses `data-tauri-drag-region`; resizing uses eight invisible
+  edge/corner targets that call `getCurrentWindow().startResizeDragging()`.
+- The Rust `studio_action` command runs PowerShell with `CREATE_NO_WINDOW`, pipes JSON to stdin,
+  reads stdout/stderr on separate threads, enforces a 240 s timeout and rejects non-JSON output.
+  It locates `Teshii.Api.ps1` in the bundled resource directory (release) or the source tree (dev)
+  and passes `TESHII_SAMPLE_DIR` for the sample-scene resource root.
+- Packaging: `scripts/prepare-bundle.mjs` copies `backend/` and `resources/samples/` into
+  `src-tauri/resources/` before `npm run build`; Tauri bundles them as resources and produces an NSIS
+  per-user installer. The release binary and installer are not signed.
+- The new frontend is additive: `Teshii Studio.ps1` (WPF) and the native C# Start-menu shell are
+  untouched fallbacks, and no existing user data is migrated or deleted.
+
+## 5. PowerShell runtime flows
 
 ### Settings load/save
 
 ```text
-read:  path → Read-JsonFileWithRecovery
-         ├─ valid main file → use it
-         ├─ invalid main → quarantine .corrupt-<timestamp>, try .bak
-         └─ no valid file → defaults + startup warning
-write: object → ConvertTo-Json → validate → Write-Utf8FileAtomic
-         ├─ write .tmp on same volume
-         ├─ replace main, keep previous as .bak
-         └─ do not overwrite a good .bak when main is corrupt
+read:  path â†’ Read-JsonFileWithRecovery
+         â”œâ”€ valid main file â†’ use it
+         â”œâ”€ invalid main â†’ quarantine .corrupt-<timestamp>, try .bak
+         â””â”€ no valid file â†’ defaults + startup warning
+write: object â†’ ConvertTo-Json â†’ validate â†’ Write-Utf8FileAtomic
+         â”œâ”€ write .tmp on same volume
+         â”œâ”€ replace main, keep previous as .bak
+         â””â”€ do not overwrite a good .bak when main is corrupt
 ```
 
 ### Video import/apply
 
 ```text
 UI action
-  → validate local path / video id
-  → Start-Job Build-VideoWallpaper.ps1
-      → FFprobe source (duration, dimensions, audio, VFR)
-      → progress/cancel files and owned FFmpeg child
-      → probe hardware encoders; choose real encoder or software fallback
-      → short clip: repeat + re-encode; normal clip: trim/blend/concat
-      → write loop.tmp.mp4
-      → FFprobe final output: H.264, even dimensions, duration
-      → atomic publish to loop.mp4
-      → duration-aware thumbnail with 0 s fallback
-      → stage Lively library + LivelyInfo.json
-      → detect Lively dynamically, start if needed
-      → setwp, check exit code, retry once
-      → confirm apply, write last-applied.json only after success
-      → on failure, restore the previous wallpaper
-  → dispatcher poll
-      → confirm last-applied timestamp >= job start
-      → update status/theme or report actionable failure
-      → timeout after 45 minutes, stop owned job
+  â†’ validate local path / video id
+  â†’ Start-Job Build-VideoWallpaper.ps1
+      â†’ FFprobe source (duration, dimensions, audio, VFR)
+      â†’ progress/cancel files and owned FFmpeg child
+      â†’ probe hardware encoders; choose real encoder or software fallback
+      â†’ short clip: repeat + re-encode; normal clip: trim/blend/concat
+      â†’ write loop.tmp.mp4
+      â†’ FFprobe final output: H.264, even dimensions, duration
+      â†’ atomic publish to loop.mp4
+      â†’ duration-aware thumbnail with 0 s fallback
+      â†’ stage Lively library + LivelyInfo.json
+      â†’ detect Lively dynamically, start if needed
+      â†’ setwp, check exit code, retry once
+      â†’ confirm apply, write last-applied.json only after success
+      â†’ on failure, restore the previous wallpaper
+  â†’ dispatcher poll
+      â†’ confirm last-applied timestamp >= job start
+      â†’ update status/theme or report actionable failure
+      â†’ timeout after 45 minutes, stop owned job
 ```
 
 ### Widget pack import/download
 
 ```text
 URL / local ZIP
-  → download job (bounded, timeout) OR file picker
-  → Expand-ZipSafe
-      → entry name validation (traversal/absolute/ADS/reserved/duplicates)
-      → entry count, size, ratio limits
-      → executable/script extension block
-      → isolated staging, then register packs
-  → widgets.json / widget-packs.json atomic writes
-  → command-bearing content remains untrusted until explicitly reviewed
+  â†’ download job (bounded, timeout) OR file picker
+  â†’ Expand-ZipSafe
+      â†’ entry name validation (traversal/absolute/ADS/reserved/duplicates)
+      â†’ entry count, size, ratio limits
+      â†’ executable/script extension block
+      â†’ isolated staging, then register packs
+  â†’ widgets.json / widget-packs.json atomic writes
+  â†’ command-bearing content remains untrusted until explicitly reviewed
 ```
 
-## 5. Dependency discovery
+## 6. Dependency discovery
 
 `Teshii.Storage.ps1` is the PowerShell dependency locator:
 
-- `Get-LivelyInstall` — per-user standalone, Program Files, uninstall registry, Store package + manifest app ID.
-- `Get-RainmeterInstall` — Program Files / x86 / per-user installs.
-- `Get-TranslucentTbInstall` — Store package settings path or standalone executable/settings.
-- `Resolve-TeshiiTool` — trusted explicit paths, then PATH lookup for FFmpeg/FFprobe/yt-dlp.
+- `Get-LivelyInstall` â€” per-user standalone, Program Files, uninstall registry, Store package + manifest app ID.
+- `Get-RainmeterInstall` â€” Program Files / x86 / per-user installs.
+- `Get-TranslucentTbInstall` â€” Store package settings path or standalone executable/settings.
+- `Resolve-TeshiiTool` â€” trusted explicit paths, then PATH lookup for FFmpeg/FFprobe/yt-dlp.
 
 Optional dependencies do not prevent startup. Missing Lively/Rainmeter/TranslucentTB disables only dependent controls and shows the reason. No hardcoded versioned package paths are used.
 
 `WindowsEnvironmentProbe` mirrors this read-only inventory for the native Diagnostics page using documented folders, PATH and standard registry values. "Not detected" means not found in a standard location, not necessarily absent.
 
-## 6. Security boundaries
+## 7. Security boundaries
 
 - Imported Rainmeter/widget archives are untrusted data. They are validated before extraction, extracted only to staging, and code/plugin/script extensions are blocked or held for review.
 - Static/video media is treated as data; the media builder never executes source content.
@@ -229,7 +266,7 @@ Optional dependencies do not prevent startup. Missing Lively/Rainmeter/Transluce
 
 Known gaps: no web-wallpaper sandbox verification, no signed theme packages, no restore journal for Windows appearance, no diagnostics redaction/rotation.
 
-## 7. Migration stages and gates
+## 8. Migration stages and gates
 
 | Stage | Work | Status |
 |---|---|---|
@@ -243,7 +280,7 @@ Known gaps: no web-wallpaper sandbox verification, no signed theme packages, no 
 
 The PowerShell scripts remain the source of truth for every feature the native shell has not replaced. No feature is removed solely because the new shell lacks it.
 
-## 8. Architecture debt
+## 9. Architecture debt
 
 - The Start menu lifetime is tied to the Studio process; there is no shell host or tray lifecycle.
 - No taskbar, dock, status bar, pinned-app model, monitor placement or running-window watcher.

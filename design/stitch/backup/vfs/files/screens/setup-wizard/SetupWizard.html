@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Setup Wizard — Teshii Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <!-- Custom Windows Title Bar -->
+    <header class="h-9 shrink-0 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b border-light-outline-variant dark:border-dark-outline-variant px-gutter-md flex items-center justify-between select-none">
+      <div class="flex items-center gap-gutter-sm">
+        <svg class="w-4 h-4 text-light-primary-container dark:text-dark-primary-container" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"></rect><rect x="13" y="3" width="8" height="8" rx="1.5"></rect><rect x="3" y="13" width="8" height="8" rx="1.5"></rect><path d="M13 17h8M17 13v8"></path></svg>
+        <span class="font-headline text-title-sm" data-design-text-token="title-sm">Teshii Studio — Installer &amp; Diagnostics</span>
+      </div>
+      <div class="flex items-center">
+        <button type="button" aria-label="Minimize window" class="w-8 h-7 inline-flex items-center justify-center rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">remove</span></button>
+        <button type="button" aria-label="Close window" class="w-8 h-7 inline-flex items-center justify-center rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-error-container dark:hover:bg-dark-error-container"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">close</span></button>
+      </div>
+    </header>
+
+    <!-- Full-bleed Onboarding Stepper -->
+    <main class="flex-1 flex items-center justify-center p-page-margin bg-light-surface dark:bg-dark-surface">
+      <div class="w-full max-w-2xl rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-section flex flex-col gap-section">
+        <!-- Step Indicator -->
+        <div class="flex items-center justify-between gap-gutter-md">
+          <div>
+            <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary" data-design-text-token="mono-sm">STEP 2 OF 3 • SYSTEM CHECK</span>
+            <h1 class="font-headline text-headline-lg mt-1" data-design-text-token="headline-lg">Dependency Detection</h1>
+          </div>
+          <span class="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant" data-design-text-token="mono-sm">v2.4.0-win64</span>
+        </div>
+
+        <!-- Dependency List -->
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-[20px] text-success" aria-hidden="true">check_circle</span>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">Windows 11 DWM &amp; Mica API</div>
+                <div class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">Build 22631.4460 detected</div>
+              </div>
+            </div>
+            <span class="font-mono text-mono-sm text-success" data-design-text-token="mono-sm">READY</span>
+          </div>
+
+          <div class="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-[20px] text-success" aria-hidden="true">check_circle</span>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">Microsoft Edge WebView2 Runtime</div>
+                <div class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">v131.0.2903.86 (x64)</div>
+              </div>
+            </div>
+            <span class="font-mono text-mono-sm text-success" data-design-text-token="mono-sm">READY</span>
+          </div>
+
+          <div id="dep-dotnet" class="p-gutter-md rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-warning flex items-center justify-between">
+            <div class="flex items-center gap-gutter-md">
+              <span id="dep-dotnet-icon" class="material-symbols-outlined text-[20px] text-warning" aria-hidden="true">warning</span>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">.NET 8.0 Desktop Runtime</div>
+                <div id="dep-dotnet-sub" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Required for Widget Studio &amp; Taskbar Hook (48 MB)</div>
+              </div>
+            </div>
+            <span id="dep-dotnet-status" class="font-mono text-mono-sm text-warning" data-design-text-token="mono-sm">MISSING</span>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center justify-between pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <a href="../home/Home.html" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface" data-design-text-token="label-lg">Skip to Studio</a>
+          <div class="flex items-center gap-gutter-sm">
+            <button id="recheck-btn" type="button" class="px-gutter-md py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg" data-design-text-token="label-lg">Re-scan</button>
+            <button id="install-dep-btn" type="button" class="px-gutter-lg py-gutter-sm rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg hover:brightness-110" data-design-text-token="label-lg">Install Missing &amp; Continue</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>
+    document.getElementById('install-dep-btn').addEventListener('click', () => {
+      const box = document.getElementById('dep-dotnet');
+      box.classList.remove('border-warning');
+      box.classList.add('border-light-outline-variant', 'dark:border-dark-outline-variant');
+      document.getElementById('dep-dotnet-icon').textContent = 'check_circle';
+      document.getElementById('dep-dotnet-icon').className = 'material-symbols-outlined text-[20px] text-success';
+      document.getElementById('dep-dotnet-status').textContent = 'INSTALLED';
+      document.getElementById('dep-dotnet-status').className = 'font-mono text-mono-sm text-success';
+      document.getElementById('dep-dotnet-sub').textContent = 'v8.0.11 x64 verified';
+    });
+  </script>
+</body>
+</html>

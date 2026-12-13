@@ -1,0 +1,198 @@
+[
+  {
+    "path": "DESIGN.md",
+    "mimeType": "text/markdown",
+    "etag": "\"c8baf36f38af64e1b4be89700e96f82a47c8ff56d1eb5c6658e35ded98bf2fb2\"",
+    "contentSizeBytes": "8550",
+    "resourceUri": "stitch://projects/4841267129774520419/files/DESIGN.md"
+  },
+  {
+    "path": "components/button.html",
+    "mimeType": "text/html",
+    "etag": "\"783823423810f8510700496dfa66330453fd19c6944ab2589e9a2d42bd201aa4\"",
+    "contentSizeBytes": "7382",
+    "resourceUri": "stitch://projects/4841267129774520419/files/components/button.html"
+  },
+  {
+    "path": "components/card.html",
+    "mimeType": "text/html",
+    "etag": "\"1db0cf2d2d1c13db6f9b8ca9b15b27b7a0fb8f575878b59bc61dd702f225e326\"",
+    "contentSizeBytes": "7846",
+    "resourceUri": "stitch://projects/4841267129774520419/files/components/card.html"
+  },
+  {
+    "path": "components/input-field.html",
+    "mimeType": "text/html",
+    "etag": "\"67de800ab0a087180a027abb803106e3d8cf94f53bafc370d3c31da372370a5d\"",
+    "contentSizeBytes": "4575",
+    "resourceUri": "stitch://projects/4841267129774520419/files/components/input-field.html"
+  },
+  {
+    "path": "components/slider.html",
+    "mimeType": "text/html",
+    "etag": "\"9d463f8614dde30bc39641b1a16dd093e3c57fa8ecf6d90659edd5836914c09d\"",
+    "contentSizeBytes": "2714",
+    "resourceUri": "stitch://projects/4841267129774520419/files/components/slider.html"
+  },
+  {
+    "path": "components/tabs.html",
+    "mimeType": "text/html",
+    "etag": "\"ded63874ae8e30b851f9270fd7f848fde5b8bc6a944ff0511a0a906c0d58f3fc\"",
+    "contentSizeBytes": "6002",
+    "resourceUri": "stitch://projects/4841267129774520419/files/components/tabs.html"
+  },
+  {
+    "path": "components/toggle.html",
+    "mimeType": "text/html",
+    "etag": "\"307b4a525e7a8b69a8255aed022f6fbee0e655da905b262111de3944fbe7b6ad\"",
+    "contentSizeBytes": "5846",
+    "resourceUri": "stitch://projects/4841267129774520419/files/components/toggle.html"
+  },
+  {
+    "path": "images/wallpaper_alpine_dusk.jpg",
+    "mimeType": "image/jpeg",
+    "etag": "\"cd44a169328c3a9fae0f174b6db542667372eb5a07e50c916980a5b0946c7fb4\"",
+    "contentSizeBytes": "729086",
+    "resourceUri": "stitch://projects/4841267129774520419/files/images/wallpaper_alpine_dusk.jpg"
+  },
+  {
+    "path": "images/wallpaper_cyber_tokyo.jpg",
+    "mimeType": "image/jpeg",
+    "etag": "\"073f200a6797896355a80cff426b4328a7069f50392c6224a3f5003d08f8240a\"",
+    "contentSizeBytes": "982862",
+    "resourceUri": "stitch://projects/4841267129774520419/files/images/wallpaper_cyber_tokyo.jpg"
+  },
+  {
+    "path": "images/wallpaper_katana_zen.jpg",
+    "mimeType": "image/jpeg",
+    "etag": "\"28ca63f76e8ac33a9d4b2ac2f708d56ef2567e13e6726c378429b73904a73a24\"",
+    "contentSizeBytes": "763865",
+    "resourceUri": "stitch://projects/4841267129774520419/files/images/wallpaper_katana_zen.jpg"
+  },
+  {
+    "path": "images/wallpaper_obsidian_waves.jpg",
+    "mimeType": "image/jpeg",
+    "etag": "\"0b3e0060d4b1f2a0ee820904a427e06c33ba374839503d98eac613569869f23b\"",
+    "contentSizeBytes": "594151",
+    "resourceUri": "stitch://projects/4841267129774520419/files/images/wallpaper_obsidian_waves.jpg"
+  },
+  {
+    "path": "images/wallpaper_orbit_ring.jpg",
+    "mimeType": "image/jpeg",
+    "etag": "\"dea9a3715bde8de331e3cbb93078bc3c23e123c0e9500da9f70c53fb206f9cc9\"",
+    "contentSizeBytes": "758903",
+    "resourceUri": "stitch://projects/4841267129774520419/files/images/wallpaper_orbit_ring.jpg"
+  },
+  {
+    "path": "images/wallpaper_synth_grid.jpg",
+    "mimeType": "image/jpeg",
+    "etag": "\"4213a46f2d9eee85e17878549cb863e36bcaae65c14636e6b69418705da2d749\"",
+    "contentSizeBytes": "907177",
+    "resourceUri": "stitch://projects/4841267129774520419/files/images/wallpaper_synth_grid.jpg"
+  },
+  {
+    "path": "screens/crosshair-studio/CrosshairStudio.html",
+    "mimeType": "text/html",
+    "etag": "\"248f5b07b38a1c3fd52e2aec2d20ff817dd0c88cee372e62c6987ae33ea16bb2\"",
+    "contentSizeBytes": "20117",
+    "resourceUri": "stitch://projects/4841267129774520419/files/screens/crosshair-studio/CrosshairStudio.html"
+  },
+  {
+    "path": "screens/cursor-studio/CursorStudio.html",
+    "mimeType": "text/html",
+    "etag": "\"d2683e06390be55850325e6f6b5e88bed09ce3ca2c12fa1811b3e3e3e514a632\"",
+    "contentSizeBytes": "20920",
+    "resourceUri": "stitch://projects/4841267129774520419/files/screens/cursor-studio/CursorStudio.html"
+  },
+  {
+    "path": "screens/discover/Discover.html",
+    "mimeType": "text/html",
+    "etag": "\"536e5a414c2562c0c0d144c12cc2b45b28378b64c3a1b91c79b388bf9c02f1ac\"",
+    "contentSizeBytes": "30406",
+    "resourceUri": "stitch://projects/4841267129774520419/files/screens/discover/Discover.html"
+  },
+  {
+    "path": "screens/downloads/Downloads.html",
+    "mimeType": "text/html",
+    "etag": "\"05bc8e84dd2f3784a1ddf52f7cc626597a1e6afa5e51261506601978922b5736\"",
+    "contentSizeBytes": "19051",
+    "resourceUri": "stitch://projects/4841267129774520419/files/screens/downloads/Downloads.html"
+  },
+  {
+    "path": "screens/home/Home.html",
+    "mimeType": "text/html",
+    "etag": "\"38c37bec015a4f161f017a627fa60a336b38bee1841adfa516352e57da4ee1b7\"",
+    "contentSizeBytes": "36176",
+    "resourceUri": "stitch://projects/4841267129774520419/files/screens/home/Home.html"
+  },
+  {
+    "path": "screens/profiles/Profiles.html",
+    "mimeType": "text/html",
+    "etag": "\"2797b428de1ce167524503f98d9aeed4b1485db426228cf230f12f4d15f114e7\"",
+    "contentSizeBytes": "21440",
+    "resourceUri": "stitch://projects/4841267129774520419/files/screens/profiles/Profiles.html"
+  },
+  {
+    "path": "screens/settings/Settings.html",
+    "mimeType": "text/html",
+    "etag": "\"8e1d9a6810b01a4aa3f6fb0e4a671c60d319272db179c1295e9ffb06c4f0030b\"",
+    "contentSizeBytes": "19681",
+    "resourceUri": "stitch://projects/4841267129774520419/files/screens/settings/Settings.html"
+  },
+  {
+    "path": "screens/setup-wizard/SetupWizard.html",
+    "mimeType": "text/html",
+    "etag": "\"8516f75cef75228c38550afe0e9eec60502bbe346b4f1a42e536805aa2fb3aeb\"",
+    "contentSizeBytes": "8653",
+    "resourceUri": "stitch://projects/4841267129774520419/files/screens/setup-wizard/SetupWizard.html"
+  },
+  {
+    "path": "screens/start-menu-studio/StartMenuStudio.html",
+    "mimeType": "text/html",
+    "etag": "\"598a29be5c4af29d05a28e8a1d6b7bbb1cfd5c614d57727c6a9a2b01f76bf5c7\"",
+    "contentSizeBytes": "20753",
+    "resourceUri": "stitch://projects/4841267129774520419/files/screens/start-menu-studio/StartMenuStudio.html"
+  },
+  {
+    "path": "screens/taskbar-studio/TaskbarStudio.html",
+    "mimeType": "text/html",
+    "etag": "\"11f2e5d8bc4f482b8221b0422c1039b77feda8e2a9303f4913e7cd97d783afb3\"",
+    "contentSizeBytes": "22953",
+    "resourceUri": "stitch://projects/4841267129774520419/files/screens/taskbar-studio/TaskbarStudio.html"
+  },
+  {
+    "path": "screens/theme-marketplace/ThemeMarketplace.html",
+    "mimeType": "text/html",
+    "etag": "\"301fc426bac2ac2fc76e3b750e3930d56dbd6ff4cc031ce81ee234c05c41d3a5\"",
+    "contentSizeBytes": "19529",
+    "resourceUri": "stitch://projects/4841267129774520419/files/screens/theme-marketplace/ThemeMarketplace.html"
+  },
+  {
+    "path": "screens/theme-studio/ThemeStudio.html",
+    "mimeType": "text/html",
+    "etag": "\"956366ecc51a562e70d41af6d6dcaa16a1e08eae82b1cd4e10d2bb83dab0a4f8\"",
+    "contentSizeBytes": "27676",
+    "resourceUri": "stitch://projects/4841267129774520419/files/screens/theme-studio/ThemeStudio.html"
+  },
+  {
+    "path": "screens/wallpaper-library/WallpaperLibrary.html",
+    "mimeType": "text/html",
+    "etag": "\"15d732ec74d0b6a409f2194ce409746e3a3f638239bbf2c559445559170c321d\"",
+    "contentSizeBytes": "28157",
+    "resourceUri": "stitch://projects/4841267129774520419/files/screens/wallpaper-library/WallpaperLibrary.html"
+  },
+  {
+    "path": "screens/widget-studio/WidgetStudio.html",
+    "mimeType": "text/html",
+    "etag": "\"f961ba5bc2487d81f171ed3f4ea3d792d59d9d13535367a55813c9aceea97337\"",
+    "contentSizeBytes": "19906",
+    "resourceUri": "stitch://projects/4841267129774520419/files/screens/widget-studio/WidgetStudio.html"
+  },
+  {
+    "path": "tailwind.config.js",
+    "mimeType": "text/javascript",
+    "etag": "\"f4960232bfb9009b435ccda41b411ae2ac3942868313ca6568d8aae848a53afe\"",
+    "contentSizeBytes": "5705",
+    "resourceUri": "stitch://projects/4841267129774520419/files/tailwind.config.js"
+  }
+]

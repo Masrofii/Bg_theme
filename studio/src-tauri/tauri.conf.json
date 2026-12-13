@@ -1,0 +1,64 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Teshii Studio",
+  "version": "2.0.0",
+  "identifier": "studio.teshii.desktop",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "node scripts/prepare-bundle.mjs && npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Teshii Studio",
+        "width": 1440,
+        "height": 940,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "center": true,
+        "resizable": true,
+        "fullscreen": false,
+        "decorations": false,
+        "shadow": true,
+        "backgroundColor": "#070C0E",
+        "theme": "Dark"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data: blob:; media-src 'self' asset: http://asset.localhost blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost",
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$DOCUMENT/Teshii/**",
+          "$DOCUMENT/Rainmeter/Skins/**",
+          "$LOCALAPPDATA/Lively Wallpaper/**",
+          "$RESOURCE/samples/**",
+          "$RESOURCE/resources/samples/**"
+        ]
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": ["resources/backend/**/*", "resources/samples/*"],
+    "shortDescription": "Obsidian Fluent desktop customization suite",
+    "longDescription": "Teshii Studio composes wallpapers, themes, taskbar materials, Start pins, Rainmeter widgets, cursors, and crosshairs through a local PowerShell engine.",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

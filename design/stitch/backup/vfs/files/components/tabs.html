@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tabs — Teshii Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body p-8 max-w-5xl mx-auto">
+
+  <header class="mb-12">
+    <h1 class="font-headline text-headline-lg mb-2" data-design-text-token="headline-lg">Tabs</h1>
+    <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">
+      Segmented studio tabs for switching categories, inspector panes, and media types.
+    </p>
+  </header>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md mb-2" data-design-text-token="headline-md">horizontal</h2>
+    <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-6" data-design-text-token="body-sm">
+      Standard horizontal segmented control for filtering views.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: tabs-horizontal -->
+      <div
+        data-component-id="tabs-horizontal"
+        data-component-type="tabs"
+        data-component-variant="horizontal"
+        class="inline-flex flex-col gap-gutter-md"
+      >
+        <div role="tablist" aria-label="Studio sections" class="inline-flex items-center gap-gutter-xs p-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <button
+            role="tab"
+            id="tab-all"
+            aria-selected="true"
+            aria-controls="panel-all"
+            tabindex="0"
+            class="px-gutter-md py-gutter-xs rounded-sm bg-light-surface-container-highest dark:bg-dark-surface-container-highest text-light-primary dark:text-dark-primary font-label text-label-lg transition-colors duration-state-change"
+          >
+            <span data-design-text-token="label-lg">All Media</span>
+          </button>
+          <button
+            role="tab"
+            id="tab-video"
+            aria-selected="false"
+            aria-controls="panel-video"
+            tabindex="-1"
+            class="px-gutter-md py-gutter-xs rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change"
+          >
+            <span data-design-text-token="label-lg">Video</span>
+          </button>
+        </div>
+
+        <div role="tabpanel" id="panel-all" aria-labelledby="tab-all" tabindex="0" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Active tab panel content
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md mb-2" data-design-text-token="headline-md">with-icon</h2>
+    <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-6" data-design-text-token="body-sm">
+      Icon-paired tabs for multi-studio inspectors.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: tabs-with-icon -->
+      <div
+        data-component-id="tabs-with-icon"
+        data-component-type="tabs"
+        data-component-variant="with-icon"
+        class="inline-flex flex-col gap-gutter-md"
+      >
+        <div role="tablist" aria-label="Inspector views" class="inline-flex items-center gap-gutter-xs p-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <button
+            role="tab"
+            id="tab-style"
+            aria-selected="true"
+            aria-controls="panel-style"
+            tabindex="0"
+            class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm bg-light-surface-container-highest dark:bg-dark-surface-container-highest text-light-primary dark:text-dark-primary font-label text-label-lg transition-colors duration-state-change"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">palette</span>
+            <span data-design-text-token="label-lg">Style</span>
+          </button>
+          <button
+            role="tab"
+            id="tab-layout"
+            aria-selected="false"
+            aria-controls="panel-layout"
+            tabindex="-1"
+            class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">grid_view</span>
+            <span data-design-text-token="label-lg">Layout</span>
+          </button>
+        </div>
+
+        <div role="tabpanel" id="panel-style" aria-labelledby="tab-style" tabindex="0" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Active icon tab panel
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

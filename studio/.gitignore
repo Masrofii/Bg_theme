@@ -1,0 +1,12 @@
+# Node dependencies and build output
+node_modules/
+dist/
+.vite/
+*.local
+
+# Playwright captures are written to ../design/stitch by default
+test-results/
+playwright-report/
+
+# TypeScript incremental cache
+*.tsbuildinfo

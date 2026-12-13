@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Toggle — Teshii Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body p-8 max-w-5xl mx-auto">
+
+  <header class="mb-12">
+    <h1 class="font-headline text-headline-lg mb-2" data-design-text-token="headline-lg">Toggle</h1>
+    <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">
+      Windows 11 Fluent-style pill switches for enabling system hooks, acrylic blur, and background performance rules.
+    </p>
+  </header>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md mb-2" data-design-text-token="headline-md">standard</h2>
+    <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-6" data-design-text-token="body-sm">
+      Standalone switch for compact table rows or toolbar headers.
+    </p>
+    <div class="flex flex-wrap items-center gap-6">
+      <!-- COMPONENT: toggle-standard -->
+      <button data-component-id="toggle-standard" data-component-type="toggle" data-component-variant="standard"
+              type="button"
+              role="switch"
+              aria-checked="true"
+              aria-label="Enable Acrylic Blur"
+              class="relative inline-flex items-center w-10 h-5 rounded-full bg-light-primary-container dark:bg-dark-primary-container transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+        <span class="inline-block w-3.5 h-3.5 rounded-full bg-light-on-primary-container dark:bg-dark-on-primary-container translate-x-5 transition-transform duration-state-change"></span>
+      </button>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md mb-2" data-design-text-token="headline-md">with-label</h2>
+    <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-6" data-design-text-token="body-sm">
+      Inline switch row used in studio sidebars and inspector panels.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: toggle-label -->
+      <label data-component-id="toggle-label" data-component-type="toggle" data-component-variant="with-label" class="flex items-center justify-between gap-gutter-lg w-64 cursor-pointer">
+        <span class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">Center Taskbar Icons</span>
+        <button type="button"
+                role="switch"
+                aria-checked="false"
+                class="relative inline-flex items-center w-10 h-5 rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest border border-light-outline-variant dark:border-dark-outline-variant transition-colors duration-state-change">
+          <span class="inline-block w-3.5 h-3.5 rounded-full bg-light-on-surface-variant dark:bg-dark-on-surface-variant translate-x-1 transition-transform duration-state-change"></span>
+        </button>
+      </label>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md mb-2" data-design-text-token="headline-md">with-description</h2>
+    <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-6" data-design-text-token="body-sm">
+      Settings row with explanatory subtext for system-level toggles.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: toggle-description -->
+      <label data-component-id="toggle-description" data-component-type="toggle" data-component-variant="with-description" class="flex items-center justify-between gap-gutter-lg w-96 p-gutter-md rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+        <div class="flex flex-col gap-0.5">
+          <span class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Pause When Fullscreen</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm" id="toggle-desc-1">Automatically suspends wallpaper GPU rendering during games.</span>
+        </div>
+        <button type="button"
+                role="switch"
+                aria-checked="true"
+                aria-describedby="toggle-desc-1"
+                class="shrink-0 relative inline-flex items-center w-10 h-5 rounded-full bg-light-primary-container dark:bg-dark-primary-container transition-colors duration-state-change">
+          <span class="inline-block w-3.5 h-3.5 rounded-full bg-light-on-primary-container dark:bg-dark-on-primary-container translate-x-5 transition-transform duration-state-change"></span>
+        </button>
+      </label>
+    </div>
+  </section>
+
+</body>
+</html>

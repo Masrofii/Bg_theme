@@ -1127,7 +1127,15 @@ function Get-LivelyActiveWallpapers {
         foreach ($entry in @($data)) {
             if (-not $entry) { continue }
             $infoPath = [string]$entry.LivelyInfoPath
-            $folder = if ($infoPath) { Split-Path -Parent $infoPath } else { '' }
+            $folder = ''
+            if ($infoPath) {
+                if (Test-Path -LiteralPath $infoPath -PathType Container) {
+                    # Lively 2.2 layouts store the wallpaper project folder here.
+                    $folder = $infoPath
+                } else {
+                    $folder = Split-Path -Parent $infoPath
+                }
+            }
             $display = $entry.LivelyScreen
             $items += [pscustomobject]@{
                 LivelyInfoPath = $infoPath

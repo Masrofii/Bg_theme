@@ -1,0 +1,199 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --titlebar-height: 36px;
+    --sidebar-width: 224px;
+    --sidebar-collapsed: 64px;
+  }
+
+  * {
+    @apply border-outline-variant;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    @apply bg-surface-lowest text-on-surface font-body text-body-md antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: rgba(34, 211, 238, 0.26);
+    color: #f3fdff;
+  }
+
+  :focus-visible {
+    outline: 1px solid rgba(138, 235, 255, 0.9);
+    outline-offset: 2px;
+  }
+
+  button,
+  [role="button"] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #2b3335;
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3d474a;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  .material-symbols-outlined {
+    font-variation-settings:
+      "FILL" 0,
+      "wght" 400,
+      "GRAD" 0,
+      "opsz" 20;
+    font-size: 18px;
+    line-height: 1;
+    display: inline-block;
+    flex: none;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .drag-region {
+    -webkit-app-region: drag;
+    app-region: drag;
+  }
+
+  .no-drag {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .hairline {
+    @apply border border-outline-variant/70;
+  }
+
+  .panel {
+    @apply rounded-md border border-outline-variant/70 bg-surface-low bg-panel-sheen;
+  }
+
+  .panel-raised {
+    @apply rounded-md border border-outline-variant/80 bg-surface shadow-mica;
+  }
+
+  .label-caps {
+    @apply font-body text-label-sm uppercase tracking-[0.14em] text-outline;
+  }
+
+  .mono-spec {
+    @apply font-mono text-mono-sm tnum text-outline;
+  }
+
+  .focus-ring {
+    @apply focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary focus-visible:outline-offset-2;
+  }
+
+  .scroll-area {
+    scrollbar-gutter: stable;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .text-glow {
+    text-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+  }
+
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.035) 25%,
+      rgba(255, 255, 255, 0.075) 37%,
+      rgba(255, 255, 255, 0.035) 63%
+    );
+    background-size: 200% 100%;
+    @apply animate-shimmer rounded-sm;
+  }
+
+  .range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 18px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .range::-webkit-slider-runnable-track {
+    height: 2px;
+    background: linear-gradient(
+      to right,
+      #22d3ee 0%,
+      #22d3ee var(--range-progress, 50%),
+      #3c494c var(--range-progress, 50%),
+      #3c494c 100%
+    );
+  }
+
+  .range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    margin-top: -6px;
+    height: 14px;
+    width: 14px;
+    border-radius: 999px;
+    background: #8aebff;
+    border: 2px solid #090f11;
+    box-shadow: 0 0 0 1px #22d3ee, 0 0 14px rgba(34, 211, 238, 0.5);
+    transition: transform 100ms ease-out;
+  }
+
+  .range:hover::-webkit-slider-thumb {
+    transform: scale(1.12);
+  }
+
+  .range:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .checker {
+    background-image:
+      linear-gradient(45deg, #11181a 25%, transparent 25%),
+      linear-gradient(-45deg, #11181a 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #11181a 75%),
+      linear-gradient(-45deg, transparent 75%, #11181a 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+}

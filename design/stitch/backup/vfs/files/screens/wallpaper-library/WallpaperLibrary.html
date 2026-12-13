@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wallpaper Library — Teshii Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <header class="h-9 shrink-0 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b border-light-outline-variant dark:border-dark-outline-variant px-gutter-md flex items-center justify-between select-none">
+      <div class="flex items-center gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <svg class="w-4 h-4 text-light-primary-container dark:text-dark-primary-container" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"></rect><rect x="13" y="3" width="8" height="8" rx="1.5"></rect><rect x="3" y="13" width="8" height="8" rx="1.5"></rect><path d="M13 17h8M17 13v8"></path></svg>
+          <span class="font-headline text-title-sm" data-design-text-token="title-sm">Teshii Studio</span>
+        </div>
+        <div class="hidden sm:flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+          <span class="w-2 h-2 rounded-full bg-light-primary-container dark:bg-dark-primary-container"></span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Profile: Cyber Obsidian</span>
+        </div>
+      </div>
+      <div class="hidden md:flex items-center gap-gutter-sm px-gutter-md py-1 w-72 rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">search</span>
+        <span class="font-body text-body-sm flex-1" data-design-text-token="body-sm">Search studios, themes, packs...</span>
+        <span class="font-mono text-mono-sm text-light-outline dark:text-dark-outline" data-design-text-token="mono-sm">Ctrl+K</span>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <div class="hidden lg:flex items-center gap-gutter-sm px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">GPU 3.8% • 60 FPS</span>
+        </div>
+        <div class="flex items-center">
+          <button type="button" aria-label="Minimize window" class="w-8 h-7 inline-flex items-center justify-center rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">remove</span></button>
+          <button type="button" aria-label="Maximize window" class="w-8 h-7 inline-flex items-center justify-center rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">crop_square</span></button>
+          <button type="button" aria-label="Close window" class="w-8 h-7 inline-flex items-center justify-center rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-error-container dark:hover:bg-dark-error-container"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">close</span></button>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 flex min-h-0">
+      <aside id="app-sidebar" class="w-56 shrink-0 bg-light-surface-container-low dark:bg-dark-surface-container-low border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between p-gutter-sm">
+        <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs overflow-y-auto">
+          <a href="../home/Home.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+            <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Home</span>
+          </a>
+          <div class="sidebar-label px-gutter-md pt-gutter-md pb-gutter-xs font-label text-label-sm text-light-outline dark:text-dark-outline uppercase" data-design-text-token="label-sm">Wallpapers</div>
+          <a href="../discover/Discover.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">explore</span>
+            <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Discover</span>
+          </a>
+          <a href="../wallpaper-library/WallpaperLibrary.html" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">wallpaper</span>
+            <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Wallpaper Library</span>
+          </a>
+          <div class="sidebar-label px-gutter-md pt-gutter-md pb-gutter-xs font-label text-label-sm text-light-outline dark:text-dark-outline uppercase" data-design-text-token="label-sm">Studios</div>
+          <a href="../theme-studio/ThemeStudio.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">palette</span>
+            <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Theme Studio</span>
+          </a>
+          <a href="../taskbar-studio/TaskbarStudio.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_bottom</span>
+            <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Taskbar Studio</span>
+          </a>
+          <a href="../start-menu-studio/StartMenuStudio.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+            <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Start Menu Studio</span>
+          </a>
+          <a href="../widget-studio/WidgetStudio.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">widgets</span>
+            <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Widget Studio</span>
+          </a>
+          <a href="../cursor-studio/CursorStudio.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_selector_tool</span>
+            <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Cursor Studio</span>
+          </a>
+          <a href="../crosshair-studio/CrosshairStudio.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">my_location</span>
+            <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Crosshair Studio</span>
+          </a>
+          <div class="sidebar-label px-gutter-md pt-gutter-md pb-gutter-xs font-label text-label-sm text-light-outline dark:text-dark-outline uppercase" data-design-text-token="label-sm">Ecosystem</div>
+          <a href="../theme-marketplace/ThemeMarketplace.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">storefront</span>
+            <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Marketplace</span>
+          </a>
+          <a href="../profiles/Profiles.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">layers</span>
+            <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Profiles</span>
+          </a>
+          <a href="../downloads/Downloads.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">downloading</span>
+              <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Downloads</span>
+            </span>
+            <span class="sidebar-label font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container tabular-nums" data-design-text-token="mono-sm">2</span>
+          </a>
+        </nav>
+        <div class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+            <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Settings</span>
+          </a>
+          <button id="collapse-sidebar-btn" type="button" aria-label="Collapse sidebar" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_left</span>
+            <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Collapse</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="flex-1 min-w-0 bg-light-surface dark:bg-dark-surface overflow-y-auto p-page-margin">
+        <div class="max-w-[1160px] mx-auto flex flex-col gap-section">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div>
+              <h1 class="font-headline text-headline-lg" data-design-text-token="headline-lg">Wallpaper Library</h1>
+              <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">
+                Local video loops, animated WebGL scenes, and static high-DPI wallpapers.
+              </p>
+            </div>
+            <button type="button" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg hover:brightness-110">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Import Local File</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+            <!-- Left: Library Grid + Tabs -->
+            <div class="lg:col-span-8 flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div role="tablist" aria-label="Media type" class="inline-flex items-center gap-gutter-xs p-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+                  <button role="tab" aria-selected="true" class="px-gutter-md py-gutter-xs rounded-sm bg-light-surface-container-highest dark:bg-dark-surface-container-highest text-light-primary dark:text-dark-primary font-label text-label-lg" data-design-text-token="label-lg">All (6)</button>
+                  <button role="tab" aria-selected="false" class="px-gutter-md py-gutter-xs rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg" data-design-text-token="label-lg">Video (2)</button>
+                  <button role="tab" aria-selected="false" class="px-gutter-md py-gutter-xs rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg" data-design-text-token="label-lg">Animated (2)</button>
+                  <button role="tab" aria-selected="false" class="px-gutter-md py-gutter-xs rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg" data-design-text-token="label-lg">Static (2)</button>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">412 MB used on D:\Teshii</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md items-stretch">
+                <!-- Selected Item -->
+                <div role="button" tabindex="0" data-name="Rainy Tokyo 4K" data-type="Video • 3840x2160 • 60 FPS" data-img="../../images/wallpaper_cyber_tokyo.jpg" class="lib-tile h-full rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high border-2 border-light-primary-container dark:border-dark-primary-container overflow-hidden cursor-pointer flex flex-col">
+                  <div class="relative aspect-video">
+                    <img src="../../images/wallpaper_cyber_tokyo.jpg" alt="Rainy Tokyo 4K" class="w-full h-full object-cover">
+                    <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-sm bg-dark-primary-container text-dark-on-primary-container font-mono text-mono-sm" data-design-text-token="mono-sm">ACTIVE</span>
+                  </div>
+                  <div class="p-gutter-md flex items-center justify-between">
+                    <div>
+                      <div class="font-title text-title-sm" data-design-text-token="title-sm">Rainy Tokyo 4K</div>
+                      <div class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">MP4 • 60 FPS</div>
+                    </div>
+                    <span class="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">play_circle</span>
+                  </div>
+                </div>
+
+                <div role="button" tabindex="0" data-name="Obsidian Liquid Waves" data-type="Video • 3840x2160 • 60 FPS" data-img="../../images/wallpaper_obsidian_waves.jpg" class="lib-tile h-full rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary overflow-hidden cursor-pointer flex flex-col">
+                  <div class="relative aspect-video">
+                    <img src="../../images/wallpaper_obsidian_waves.jpg" alt="Obsidian Liquid Waves" class="w-full h-full object-cover">
+                  </div>
+                  <div class="p-gutter-md flex items-center justify-between">
+                    <div>
+                      <div class="font-title text-title-sm" data-design-text-token="title-sm">Obsidian Liquid Waves</div>
+                      <div class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">WEBM • 60 FPS</div>
+                    </div>
+                    <span class="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline" aria-hidden="true">movie</span>
+                  </div>
+                </div>
+
+                <div role="button" tabindex="0" data-name="Synth Topography Grid" data-type="Animated Shader • 144 FPS" data-img="../../images/wallpaper_synth_grid.jpg" class="lib-tile h-full rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary overflow-hidden cursor-pointer flex flex-col">
+                  <div class="relative aspect-video">
+                    <img src="../../images/wallpaper_synth_grid.jpg" alt="Synth Topography Grid" class="w-full h-full object-cover">
+                  </div>
+                  <div class="p-gutter-md flex items-center justify-between">
+                    <div>
+                      <div class="font-title text-title-sm" data-design-text-token="title-sm">Synth Topography Grid</div>
+                      <div class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">GLSL • 144 FPS</div>
+                    </div>
+                    <span class="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline" aria-hidden="true">animation</span>
+                  </div>
+                </div>
+
+                <div role="button" tabindex="0" data-name="Katana Zen Courtyard" data-type="Static • 5120x2880" data-img="../../images/wallpaper_katana_zen.jpg" class="lib-tile h-full rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary overflow-hidden cursor-pointer flex flex-col">
+                  <div class="relative aspect-video">
+                    <img src="../../images/wallpaper_katana_zen.jpg" alt="Katana Zen Courtyard" class="w-full h-full object-cover">
+                  </div>
+                  <div class="p-gutter-md flex items-center justify-between">
+                    <div>
+                      <div class="font-title text-title-sm" data-design-text-token="title-sm">Katana Zen Courtyard</div>
+                      <div class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">PNG • 5K</div>
+                    </div>
+                    <span class="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline" aria-hidden="true">image</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Playback & Display Inspector -->
+            <aside class="lg:col-span-4 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="aspect-video rounded overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant">
+                <img id="inspector-img" src="../../images/wallpaper_cyber_tokyo.jpg" alt="Selected wallpaper preview" class="w-full h-full object-cover">
+              </div>
+              <div>
+                <h2 id="inspector-title" class="font-headline text-headline-md" data-design-text-token="headline-md">Rainy Tokyo 4K</h2>
+                <p id="inspector-meta" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">Video • 3840x2160 • 60 FPS</p>
+              </div>
+
+              <div class="h-px bg-light-outline-variant dark:bg-dark-outline-variant"></div>
+
+              <div class="flex flex-col gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Target Display</span>
+                  <select class="w-full px-gutter-md py-gutter-xs rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+                    <option>Display 1 — 2560x1440 (Primary)</option>
+                    <option>Display 2 — 1920x1080</option>
+                    <option>Span Across All Displays</option>
+                  </select>
+                </div>
+
+                <label data-component-id="slider-continuous" data-component-type="slider" data-component-variant="continuous" class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Playback Speed</span>
+                    <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums" data-design-text-token="mono-sm">1.0x</span>
+                  </div>
+                  <input type="range" min="25" max="200" value="100" class="w-full h-1.5 rounded-full appearance-none bg-light-surface-container-highest dark:bg-dark-surface-container-highest accent-light-primary-container dark:accent-dark-primary-container">
+                </label>
+
+                <label class="flex items-center justify-between gap-gutter-md cursor-pointer">
+                  <span class="font-body text-body-md" data-design-text-token="body-md">Sync System Accent Color</span>
+                  <button type="button" role="switch" aria-checked="true" class="relative inline-flex items-center w-10 h-5 rounded-full bg-light-primary-container dark:bg-dark-primary-container">
+                    <span class="inline-block w-3.5 h-3.5 rounded-full bg-light-on-primary-container dark:bg-dark-on-primary-container translate-x-5"></span>
+                  </button>
+                </label>
+
+                <label class="flex items-center justify-between gap-gutter-md cursor-pointer">
+                  <span class="font-body text-body-md" data-design-text-token="body-md">Mute Wallpaper Audio</span>
+                  <button type="button" role="switch" aria-checked="true" class="relative inline-flex items-center w-10 h-5 rounded-full bg-light-primary-container dark:bg-dark-primary-container">
+                    <span class="inline-block w-3.5 h-3.5 rounded-full bg-light-on-primary-container dark:bg-dark-on-primary-container translate-x-5"></span>
+                  </button>
+                </label>
+              </div>
+
+              <button type="button" class="w-full mt-gutter-sm inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg hover:brightness-110">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+                <span data-design-text-token="label-lg">Apply to Display 1</span>
+              </button>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    const sidebar = document.getElementById('app-sidebar');
+    document.getElementById('collapse-sidebar-btn').addEventListener('click', () => {
+      const collapsed = sidebar.classList.toggle('w-16');
+      sidebar.classList.toggle('w-56', !collapsed);
+      document.querySelectorAll('.sidebar-label').forEach(el => el.classList.toggle('hidden', collapsed));
+    });
+
+    document.querySelectorAll('.lib-tile').forEach(tile => {
+      tile.addEventListener('click', () => {
+        document.getElementById('inspector-title').textContent = tile.dataset.name;
+        document.getElementById('inspector-meta').textContent = tile.dataset.type;
+        document.getElementById('inspector-img').src = tile.dataset.img;
+        document.querySelectorAll('.lib-tile').forEach(t => {
+          t.classList.remove('border-2', 'border-light-primary-container', 'dark:border-dark-primary-container', 'bg-light-surface-container-high', 'dark:bg-dark-surface-container-high');
+          t.classList.add('border', 'border-light-outline-variant', 'dark:border-dark-outline-variant', 'bg-light-surface-container', 'dark:bg-dark-surface-container');
+        });
+        tile.classList.remove('border', 'border-light-outline-variant', 'dark:border-dark-outline-variant', 'bg-light-surface-container', 'dark:bg-dark-surface-container');
+        tile.classList.add('border-2', 'border-light-primary-container', 'dark:border-dark-primary-container', 'bg-light-surface-container-high', 'dark:bg-dark-surface-container-high');
+      });
+    });
+  </script>
+</body>
+</html>
