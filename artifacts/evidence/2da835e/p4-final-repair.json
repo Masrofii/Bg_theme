@@ -1,0 +1,62 @@
+﻿{
+    "startedAt":  "2026-12-13T21:05:26.9033013+03:00",
+    "before":  {
+                   "setupHash":  "C6E32391700C57A574196F21480E4179B08ECFD55BFC3C08368EDE8FCE51313A",
+                   "backendHash":  "F2AA228B75B923992A5750F37A099E0D0DAE35FD14131B4DEB92F4B096A3EBB0",
+                   "sourceBackendHash":  "F2AA228B75B923992A5750F37A099E0D0DAE35FD14131B4DEB92F4B096A3EBB0",
+                   "hostHash":  "DDF1E624032C3299EC33DE1A665CAE648C438EB468B0ECF5BDAFD4CA8E8166A1",
+                   "sourceHostHash":  "DDF1E624032C3299EC33DE1A665CAE648C438EB468B0ECF5BDAFD4CA8E8166A1",
+                   "configHash":  "621B03C7ACD947F2B64AB47B3CA7A268A8868633590BD753DB9BB7CE64E1972C",
+                   "settingsHash":  "682C624086FC24F9D00B33DF5FAC118C8F5F8C956592FD967062EB1F3A7D9B8F",
+                   "hostPid":  [
+                                   30952
+                               ],
+                   "studioPid":  [
+                                     14808
+                                 ]
+               },
+    "damaged":  {
+                    "hash":  "D90A0569A0E7B2E43A83B6B0442BC7B8BEBC57FFFB6C5ED2AF33F508A4D6D73B",
+                    "length":  35
+                },
+    "repair":  {
+                   "exitCode":  0,
+                   "backendHash":  "F2AA228B75B923992A5750F37A099E0D0DAE35FD14131B4DEB92F4B096A3EBB0",
+                   "sourceBackendHash":  "F2AA228B75B923992A5750F37A099E0D0DAE35FD14131B4DEB92F4B096A3EBB0",
+                   "backendRestored":  true,
+                   "hostHash":  "DDF1E624032C3299EC33DE1A665CAE648C438EB468B0ECF5BDAFD4CA8E8166A1",
+                   "sourceHostHash":  "DDF1E624032C3299EC33DE1A665CAE648C438EB468B0ECF5BDAFD4CA8E8166A1",
+                   "hostRestored":  true,
+                   "configHash":  "621B03C7ACD947F2B64AB47B3CA7A268A8868633590BD753DB9BB7CE64E1972C",
+                   "settingsHash":  "682C624086FC24F9D00B33DF5FAC118C8F5F8C956592FD967062EB1F3A7D9B8F",
+                   "configPreserved":  true,
+                   "settingsPreserved":  true,
+                   "hostRunningAfter":  [
+
+                                        ],
+                   "studioRunningAfter":  [
+
+                                          ],
+                   "uninstaller":  true,
+                   "startMenu":  true
+               },
+    "runtime":  {
+                    "pipe":  true,
+                    "statusOk":  true,
+                    "pid":  18380,
+                    "theme":  "liquid-glass",
+                    "shellMode":  "native",
+                    "bootstrapOk":  true
+                },
+    "final":  {
+                  "hostPid":  [
+                                  18380
+                              ],
+                  "studioPid":  [
+                                    41916
+                                ],
+                  "configHash":  "621B03C7ACD947F2B64AB47B3CA7A268A8868633590BD753DB9BB7CE64E1972C",
+                  "settingsHash":  "682C624086FC24F9D00B33DF5FAC118C8F5F8C956592FD967062EB1F3A7D9B8F"
+              },
+    "finishedAt":  "2026-12-13T21:05:53.4933666+03:00"
+}
