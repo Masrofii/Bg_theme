@@ -306,6 +306,7 @@ UI smoke passed
 # TEST_REPORT — task-final shell/Studio pass
 
 Date: 2026-12-13  
+Delivery commit: `723d8b8`  
 Host: Windows 10 Pro 22H2, 10.0.19045, x64, 1920x1080, 100% DPI  
 Artifacts: NSIS per-user installer, self-contained `Teshii.ShellHost.exe`, React Studio 2.0
 

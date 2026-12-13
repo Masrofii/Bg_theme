@@ -1,7 +1,7 @@
 # TASK_STATUS
 
 Last updated: 2026-12-13  
-Baseline commit: `6d1b89c` (`main`) plus this task-final delivery commit  
+Baseline commit: `6d1b89c` (`main`); task-final delivery: `723d8b8`  
 Repository: current checkout of `origin/main`  
 Working state: the Tauri/React Studio in `studio/` is the current UI track; the PowerShell/WPF app remains the fallback. The persistent native shell host is part of the Studio installer.
 
