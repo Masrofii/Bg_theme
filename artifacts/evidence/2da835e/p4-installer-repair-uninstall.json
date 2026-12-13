@@ -1,0 +1,207 @@
+﻿{
+    "startedAt":  "2026-12-13T20:43:07.7730669+03:00",
+    "before":  {
+                   "state":  {
+                                 "installDir":  true,
+                                 "mainExe":  true,
+                                 "hostExe":  true,
+                                 "backend":  true,
+                                 "uninstaller":  true,
+                                 "startMenu":  true,
+                                 "config":  true,
+                                 "settings":  true,
+                                 "uninstallKey":  true
+                             },
+                   "host":  [
+                                {
+                                    "Id":  34832,
+                                    "Path":  "C:\\Users\\Administrator\\AppData\\Local\\Teshii Studio\\resources\\shell\\Teshii.ShellHost.exe"
+                                }
+                            ],
+                   "studio":  [
+                                  {
+                                      "Id":  7496,
+                                      "Path":  "C:\\Users\\Administrator\\AppData\\Local\\Teshii Studio\\teshii-studio.exe"
+                                  }
+                              ],
+                   "hostStamp":  {
+                                     "exists":  true,
+                                     "length":  219648,
+                                     "hash":  "D54257EAEBA51EBAD666B2740D02BB70BE84870DE6FF79189A2BF401A01EA6BC"
+                                 },
+                   "backendStamp":  {
+                                        "exists":  true,
+                                        "length":  22411,
+                                        "hash":  "FE0B7F9C64A25A361ED641D10B300405B14E8F002C8CEF3CE1DE09F8646249A0"
+                                    },
+                   "setupStamp":  {
+                                      "exists":  true,
+                                      "length":  66348450,
+                                      "hash":  "56B1B870C5C21CE2378F5209C52986CF36C9688CB909765BA693C5AC811795DA"
+                                  },
+                   "setupVersion":  "2.0.0"
+               },
+    "backup":  {
+                   "configHash":  "621B03C7ACD947F2B64AB47B3CA7A268A8868633590BD753DB9BB7CE64E1972C",
+                   "settingsHash":  "682C624086FC24F9D00B33DF5FAC118C8F5F8C956592FD967062EB1F3A7D9B8F",
+                   "path":  "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\teshii-installer-test-backup"
+               },
+    "runningBeforeInstall":  {
+                                 "hostPid":  34832,
+                                 "hostPresent":  true,
+                                 "studioPids":  [
+                                                    7496
+                                                ]
+                             },
+    "damaged":  {
+                    "exists":  true,
+                    "length":  35,
+                    "hash":  "3834AC4BD4B0CAE6501FC366FE8123D6DF609F95EFD136EF3EA3F141C276FF0D"
+                },
+    "repair":  {
+                   "exitCode":  0,
+                   "state":  {
+                                 "installDir":  true,
+                                 "mainExe":  true,
+                                 "hostExe":  true,
+                                 "backend":  true,
+                                 "uninstaller":  true,
+                                 "startMenu":  true,
+                                 "config":  true,
+                                 "settings":  true,
+                                 "uninstallKey":  true
+                             },
+                   "backendStamp":  {
+                                        "exists":  true,
+                                        "length":  22461,
+                                        "hash":  "F2AA228B75B923992A5750F37A099E0D0DAE35FD14131B4DEB92F4B096A3EBB0"
+                                    },
+                   "backendRestored":  true,
+                   "hostProcessesAfter":  [
+
+                                          ],
+                   "studioProcessesAfter":  [
+
+                                            ]
+               },
+    "repairedRuntime":  {
+                            "ready":  true,
+                            "status":  {
+                                           "ok":  null,
+                                           "theme":  "liquid-glass",
+                                           "palette":  {
+                                                           "surface":  "#BC0B1115",
+                                                           "surfaceStrong":  "#BC1D2327",
+                                                           "text":  "#F6F5F7FA",
+                                                           "muted":  "#73BEC6CE",
+                                                           "accent":  "#FF378AC8",
+                                                           "accent2":  "#FFC7D5E0",
+                                                           "border":  "#82378AC8",
+                                                           "shadow":  "#8C000000",
+                                                           "isLight":  false
+                                                       },
+                                           "running":  null,
+                                           "pid":  41552,
+                                           "shellMode":  "native"
+                                       },
+                            "bootstrapOk":  true
+                        },
+    "uninstall":  {
+                      "exitCode":  0,
+                      "installDirGone":  false,
+                      "state":  {
+                                    "installDir":  true,
+                                    "mainExe":  false,
+                                    "hostExe":  false,
+                                    "backend":  false,
+                                    "uninstaller":  false,
+                                    "startMenu":  false,
+                                    "config":  true,
+                                    "settings":  true,
+                                    "uninstallKey":  false
+                                },
+                      "configHash":  "621B03C7ACD947F2B64AB47B3CA7A268A8868633590BD753DB9BB7CE64E1972C",
+                      "settingsHash":  "682C624086FC24F9D00B33DF5FAC118C8F5F8C956592FD967062EB1F3A7D9B8F",
+                      "hostProcesses":  [
+
+                                        ],
+                      "configPreserved":  true,
+                      "settingsPreserved":  true
+                  },
+    "reinstall":  {
+                      "exitCode":  0,
+                      "state":  {
+                                    "installDir":  true,
+                                    "mainExe":  true,
+                                    "hostExe":  true,
+                                    "backend":  true,
+                                    "uninstaller":  true,
+                                    "startMenu":  true,
+                                    "config":  true,
+                                    "settings":  true,
+                                    "uninstallKey":  true
+                                },
+                      "hostStamp":  {
+                                        "exists":  true,
+                                        "length":  219648,
+                                        "hash":  "5F49F0BFC0170DAA3BF41B0C0CE0E1C92865E87CD8F1F16EA29840F824C5B458"
+                                    },
+                      "backendStamp":  {
+                                           "exists":  true,
+                                           "length":  22461,
+                                           "hash":  "F2AA228B75B923992A5750F37A099E0D0DAE35FD14131B4DEB92F4B096A3EBB0"
+                                       },
+                      "configHash":  "621B03C7ACD947F2B64AB47B3CA7A268A8868633590BD753DB9BB7CE64E1972C",
+                      "settingsHash":  "682C624086FC24F9D00B33DF5FAC118C8F5F8C956592FD967062EB1F3A7D9B8F"
+                  },
+    "reinstalledRuntime":  {
+                               "ready":  true,
+                               "status":  {
+                                              "ok":  null,
+                                              "theme":  "liquid-glass",
+                                              "palette":  {
+                                                              "surface":  "#BC0B1115",
+                                                              "surfaceStrong":  "#BC1D2327",
+                                                              "text":  "#F6F5F7FA",
+                                                              "muted":  "#73BEC6CE",
+                                                              "accent":  "#FF378AC8",
+                                                              "accent2":  "#FFC7D5E0",
+                                                              "border":  "#82378AC8",
+                                                              "shadow":  "#8C000000",
+                                                              "isLight":  false
+                                                          },
+                                              "running":  null,
+                                              "pid":  37800,
+                                              "shellMode":  "native"
+                                          },
+                               "bootstrapOk":  true
+                           },
+    "final":  {
+                  "state":  {
+                                "installDir":  true,
+                                "mainExe":  true,
+                                "hostExe":  true,
+                                "backend":  true,
+                                "uninstaller":  true,
+                                "startMenu":  true,
+                                "config":  true,
+                                "settings":  true,
+                                "uninstallKey":  true
+                            },
+                  "hostProcesses":  [
+                                        {
+                                            "Id":  37800,
+                                            "Path":  "C:\\Users\\Administrator\\AppData\\Local\\Teshii Studio\\resources\\shell\\Teshii.ShellHost.exe"
+                                        }
+                                    ],
+                  "studioProcesses":  [
+                                          {
+                                              "Id":  40092,
+                                              "Path":  "C:\\Users\\Administrator\\AppData\\Local\\Teshii Studio\\teshii-studio.exe"
+                                          }
+                                      ],
+                  "configHash":  "621B03C7ACD947F2B64AB47B3CA7A268A8868633590BD753DB9BB7CE64E1972C",
+                  "settingsHash":  "682C624086FC24F9D00B33DF5FAC118C8F5F8C956592FD967062EB1F3A7D9B8F"
+              },
+    "finishedAt":  "2026-12-13T20:45:42.7075594+03:00"
+}

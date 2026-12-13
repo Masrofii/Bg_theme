@@ -1,0 +1,235 @@
+﻿{
+    "startedAt":  "2026-12-13T20:58:55.3573400+03:00",
+    "api":  "C:\\Users\\Administrator\\AppData\\Local\\Teshii Studio\\resources\\backend\\Teshii.Api.ps1",
+    "hostExe":  "C:\\Users\\Administrator\\AppData\\Local\\Teshii Studio\\resources\\shell\\Teshii.ShellHost.exe",
+    "host":  {
+                 "pid":  30952,
+                 "pipe":  true,
+                 "exe":  "C:\\Users\\Administrator\\AppData\\Local\\Teshii Studio\\resources\\shell\\Teshii.ShellHost.exe",
+                 "theme":  "liquid-glass",
+                 "palette":  {
+                                 "surface":  "#BC0B1115",
+                                 "surfaceStrong":  "#BC1D2327",
+                                 "text":  "#F6F5F7FA",
+                                 "muted":  "#73BEC6CE",
+                                 "accent":  "#FF378AC8",
+                                 "accent2":  "#FFC7D5E0",
+                                 "border":  "#82378AC8",
+                                 "shadow":  "#8C000000",
+                                 "isLight":  false
+                             },
+                 "shellMode":  "native"
+             },
+    "before":  {
+                   "studioTheme":  "Wallpaper",
+                   "cursor":  {
+                                  "arrow":  "C:\\Users\\Administrator\\Documents\\Teshii\\Cursors\\Wallpaper\\Arrow.cur",
+                                  "hand":  "C:\\Users\\Administrator\\Documents\\Teshii\\Cursors\\Wallpaper\\Hand.cur",
+                                  "scheme":  "Teshii Wallpaper",
+                                  "setting":  "Wallpaper"
+                              },
+                   "autoCursor":  true,
+                   "autoTheme":  true,
+                   "shellTheme":  "liquid-glass",
+                   "shellPalette":  {
+                                        "surface":  "#BC0B1115",
+                                        "surfaceStrong":  "#BC1D2327",
+                                        "text":  "#F6F5F7FA",
+                                        "muted":  "#73BEC6CE",
+                                        "accent":  "#FF378AC8",
+                                        "accent2":  "#FFC7D5E0",
+                                        "border":  "#82378AC8",
+                                        "shadow":  "#8C000000",
+                                        "isLight":  false
+                                    },
+                   "shellMode":  "native",
+                   "nativeTaskbar":  {
+                                         "taskbarFound":  true,
+                                         "state":  1,
+                                         "autoHide":  true,
+                                         "alwaysOnTop":  false
+                                     },
+                   "activeId":  "sample-alpine-dusk",
+                   "photo":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                   "lively":  {
+                                  "running":  false,
+                                  "pids":  [
+
+                                           ],
+                                  "layoutCount":  0
+                              }
+               },
+    "enhancedMode":  {
+                         "ok":  true,
+                         "error":  null,
+                         "shellMode":  "enhanced"
+                     },
+    "catalog":  {
+                    "ok":  true,
+                    "count":  6,
+                    "names":  [
+                                  "Notepad",
+                                  "OneNote",
+                                  "OneNote for Windows 10",
+                                  "Send to OneNote",
+                                  "Sticky Notes"
+                              ],
+                    "show":  {
+                                 "ok":  true,
+                                 "error":  null
+                             },
+                    "capture":  "window=10754788 rect=580,344 760x640\r\nprintWindow=True\r\nsaved=C:\\Users\\Administrator\\Documents\\Teshii\\artifacts\\evidence\\2da835e\\installed-start-before.png bytes=77014"
+                },
+    "themeApply":  {
+                       "ok":  true,
+                       "error":  null,
+                       "theme":  "Crimson",
+                       "shellTheme":  "crimson",
+                       "accent":  "#FFE61C1C",
+                       "cursor":  "Gold",
+                       "capture":  "window=10754788 rect=580,344 760x640\r\nprintWindow=True\r\nsaved=C:\\Users\\Administrator\\Documents\\Teshii\\artifacts\\evidence\\2da835e\\installed-start-crimson.png bytes=76640"
+                   },
+    "themeRestore":  {
+                         "themeOk":  true,
+                         "patchOk":  true,
+                         "theme":  "Wallpaper",
+                         "shellTheme":  "liquid-glass",
+                         "shellPalette":  {
+                                              "surface":  "#BC0B1115",
+                                              "surfaceStrong":  "#BC1D2327",
+                                              "text":  "#F6F5F7FA",
+                                              "muted":  "#73BEC6CE",
+                                              "accent":  "#FF378AC8",
+                                              "accent2":  "#FFC7D5E0",
+                                              "border":  "#82378AC8",
+                                              "shadow":  "#8C000000",
+                                              "isLight":  false
+                                          },
+                         "cursor":  {
+                                        "arrow":  "C:\\Users\\Administrator\\Documents\\Teshii\\Cursors\\Wallpaper\\Arrow.cur",
+                                        "hand":  "C:\\Users\\Administrator\\Documents\\Teshii\\Cursors\\Wallpaper\\Hand.cur",
+                                        "scheme":  "Teshii Wallpaper",
+                                        "setting":  "Wallpaper"
+                                    },
+                         "exactPalette":  true,
+                         "exactCursor":  true
+                     },
+    "cursor":  {
+                   "applyOk":  true,
+                   "during":  {
+                                  "arrow":  "C:\\Users\\Administrator\\Documents\\Teshii\\Cursors\\Mono\\Arrow.cur",
+                                  "hand":  "C:\\Users\\Administrator\\Documents\\Teshii\\Cursors\\Mono\\Hand.cur",
+                                  "scheme":  "Teshii Mono",
+                                  "setting":  "Mono"
+                              },
+                   "changed":  true,
+                   "restoreOk":  true,
+                   "after":  {
+                                 "arrow":  "C:\\Users\\Administrator\\Documents\\Teshii\\Cursors\\Wallpaper\\Arrow.cur",
+                                 "hand":  "C:\\Users\\Administrator\\Documents\\Teshii\\Cursors\\Wallpaper\\Hand.cur",
+                                 "scheme":  "Teshii Wallpaper",
+                                 "setting":  "Wallpaper"
+                             },
+                   "restored":  true
+               },
+    "video":  {
+                  "livelyBefore":  {
+                                       "running":  false,
+                                       "pids":  [
+
+                                                ],
+                                       "layoutCount":  0
+                                   },
+                  "apply":  {
+                                "ok":  true,
+                                "error":  null,
+                                "verified":  true,
+                                "kind":  "video",
+                                "theme":  "Wallpaper",
+                                "palette":  "#F88D5D",
+                                "lively":  {
+                                               "running":  true,
+                                               "pids":  [
+                                                            11076
+                                                        ],
+                                               "layoutCount":  1
+                                           },
+                                "layoutEntry":  [
+                                                    {
+                                                        "info":  "C:\\Users\\Administrator\\AppData\\Local\\Lively Wallpaper\\Library\\wallpapers\\teshii-6-dx1nmEMto",
+                                                        "monitor":  1,
+                                                        "bounds":  "0, 0, 1920, 1080"
+                                                    }
+                                                ],
+                                "shellTheme":  "liquid-glass",
+                                "shellAccent":  "#FFF88D5D",
+                                "activeId":  "6-dx1nmEMto"
+                            },
+                  "restore":  {
+                                  "ok":  true,
+                                  "error":  null,
+                                  "verified":  true,
+                                  "path":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                                  "palette":  "#378AC8",
+                                  "lively":  {
+                                                 "running":  true,
+                                                 "pids":  [
+                                                              11076
+                                                          ],
+                                                 "layoutCount":  0
+                                             },
+                                  "photo":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                                  "activeId":  "sample-alpine-dusk"
+                              },
+                  "livelyAfterCleanup":  {
+                                             "running":  false,
+                                             "pids":  [
+
+                                                      ],
+                                             "layoutCount":  0
+                                         }
+              },
+    "final":  {
+                  "studioTheme":  "Wallpaper",
+                  "cursor":  {
+                                 "arrow":  "C:\\Users\\Administrator\\Documents\\Teshii\\Cursors\\Wallpaper\\Arrow.cur",
+                                 "hand":  "C:\\Users\\Administrator\\Documents\\Teshii\\Cursors\\Wallpaper\\Hand.cur",
+                                 "scheme":  "Teshii Wallpaper",
+                                 "setting":  "Wallpaper"
+                             },
+                  "shellTheme":  "liquid-glass",
+                  "shellPalette":  {
+                                       "surface":  "#BC0B1115",
+                                       "surfaceStrong":  "#BC1D2327",
+                                       "text":  "#F6F5F7FA",
+                                       "muted":  "#73BEC6CE",
+                                       "accent":  "#FF378AC8",
+                                       "accent2":  "#FFC7D5E0",
+                                       "border":  "#82378AC8",
+                                       "shadow":  "#8C000000",
+                                       "isLight":  false
+                                   },
+                  "activeId":  "sample-alpine-dusk",
+                  "photo":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg",
+                  "lively":  {
+                                 "running":  false,
+                                 "pids":  [
+
+                                          ],
+                                 "layoutCount":  0
+                             }
+              },
+    "exactShellPalette":  true,
+    "modeRestore":  {
+                        "ok":  true,
+                        "shellMode":  "native",
+                        "nativeTaskbar":  {
+                                              "taskbarFound":  true,
+                                              "state":  1,
+                                              "autoHide":  true,
+                                              "alwaysOnTop":  false
+                                          },
+                        "autoHideMatchesBefore":  true
+                    },
+    "finishedAt":  "2026-12-13T21:01:19.7638022+03:00"
+}

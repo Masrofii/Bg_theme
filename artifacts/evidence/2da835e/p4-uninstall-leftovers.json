@@ -1,0 +1,103 @@
+﻿{
+    "startedAt":  "2026-12-13T20:54:31.6590381+03:00",
+    "runningBeforeUninstall":  {
+                                   "host":  [
+                                                {
+                                                    "Id":  40652,
+                                                    "Path":  "C:\\Users\\Administrator\\AppData\\Local\\Teshii Studio\\resources\\shell\\Teshii.ShellHost.exe"
+                                                }
+                                            ],
+                                   "studio":  [
+                                                  {
+                                                      "Id":  32388,
+                                                      "Path":  "C:\\Users\\Administrator\\AppData\\Local\\Teshii Studio\\teshii-studio.exe"
+                                                  }
+                                              ]
+                               },
+    "before":  {
+                   "files":  511,
+                   "installDir":  true
+               },
+    "uninstall":  {
+                      "exitCode":  0,
+                      "at":  "2026-12-13T20:54:43.4655733+03:00"
+                  },
+    "samples":  [
+                    {
+                        "elapsedSeconds":  1,
+                        "exists":  false,
+                        "remaining":  [
+
+                                      ]
+                    },
+                    {
+                        "elapsedSeconds":  3,
+                        "exists":  false,
+                        "remaining":  [
+
+                                      ]
+                    },
+                    {
+                        "elapsedSeconds":  5.1,
+                        "exists":  false,
+                        "remaining":  [
+
+                                      ]
+                    },
+                    {
+                        "elapsedSeconds":  10.1,
+                        "exists":  false,
+                        "remaining":  [
+
+                                      ]
+                    },
+                    {
+                        "elapsedSeconds":  20.1,
+                        "exists":  false,
+                        "remaining":  [
+
+                                      ]
+                    },
+                    {
+                        "elapsedSeconds":  30.1,
+                        "exists":  false,
+                        "remaining":  [
+
+                                      ]
+                    }
+                ],
+    "final":  {
+                  "installDir":  false,
+                  "remaining":  [
+
+                                ],
+                  "uninstallKey":  false,
+                  "startMenu":  false,
+                  "hostRunning":  [
+
+                                  ],
+                  "studioRunning":  [
+
+                                    ]
+              },
+    "reinstall":  {
+                      "exitCode":  0,
+                      "mainExe":  true,
+                      "hostExe":  true,
+                      "uninstaller":  true,
+                      "pipeReady":  true,
+                      "hostRunning":  [
+                                          {
+                                              "Id":  30952,
+                                              "Path":  "C:\\Users\\Administrator\\AppData\\Local\\Teshii Studio\\resources\\shell\\Teshii.ShellHost.exe"
+                                          }
+                                      ],
+                      "studioRunning":  [
+                                            {
+                                                "Id":  14808,
+                                                "Path":  "C:\\Users\\Administrator\\AppData\\Local\\Teshii Studio\\teshii-studio.exe"
+                                            }
+                                        ]
+                  },
+    "finishedAt":  "2026-12-13T20:55:36.9432060+03:00"
+}

@@ -20,3 +20,13 @@
 !macro NSIS_HOOK_PREUNINSTALL
   !insertmacro Teshii_StopShellHost
 !macroend
+
+!macro NSIS_HOOK_POSTUNINSTALL
+  ; The generated uninstaller only removes files listed by the installer that is
+  ; running. Files from older payloads (for example the PDBs shipped before the
+  ; shell publish dropped debug symbols) were left behind and kept the install
+  ; directory alive. The whole resources tree is app-owned, so sweep it and the
+  ; directory itself after the generated cleanup.
+  RMDir /r "$INSTDIR\resources"
+  RMDir "$INSTDIR"
+!macroend
