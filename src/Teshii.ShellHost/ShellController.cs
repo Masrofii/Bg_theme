@@ -24,6 +24,7 @@ public sealed class ShellController : IDisposable
     private readonly ShellAppLauncher _launcher = new();
     private readonly WindowsAppCatalog _catalogSource = new();
     private ShellConfig _config;
+    private IReadOnlyList<AppEntry> _catalogApps = Array.Empty<AppEntry>();
     private readonly MediaSessionService _media = new();
     private readonly AudioSpectrumService _spectrum = new();
     private NowPlayingWindow? _nowPlaying;
@@ -31,13 +32,17 @@ public sealed class ShellController : IDisposable
     private DockWindow? _dock;
     private TopBarWindow? _topBar;
     private LaunchpadWindow? _launchpad;
+    private StartMenuWindow? _startMenu;
     private TrayIcon? _tray;
     private ShellIpcServer? _ipc;
     private readonly DateTimeOffset _startedAt = DateTimeOffset.Now;
     private readonly string _configPath;
     private bool _hotkeyRegistered;
+    private bool _startHotkeyRegistered;
     private bool _disposed;
     private bool _catalogLoaded;
+    private bool _nativeTaskbarHiddenByUs;
+    private bool _nativeTaskbarRestoreAutoHide;
 
     public ShellController(Application application)
     {
@@ -50,6 +55,7 @@ public sealed class ShellController : IDisposable
     public string ConfigPath => _configPath;
     public ShellConfig Config => _config;
     public bool HotkeyRegistered => _hotkeyRegistered;
+    public bool StartHotkeyRegistered => _startHotkeyRegistered;
 
     public async Task StartAsync()
     {
@@ -58,6 +64,7 @@ public sealed class ShellController : IDisposable
         _spectrum.Configure(_config.Spectrum.Bars, _config.Spectrum.Sensitivity, _config.Spectrum.Smoothing);
 
         EnsureTray();
+        SeedStartPins();
         ApplyConfig();
         _ipc = new ShellIpcServer(HandleAsync);
         _ipc.Start();
@@ -73,12 +80,43 @@ public sealed class ShellController : IDisposable
         {
             var snapshot = await _catalogSource.LoadAsync(CancellationToken.None);
             _catalogLoaded = true;
+            _catalogApps = snapshot.Apps;
             _dock?.SetCatalog(snapshot.Apps);
+            _startMenu?.SetCatalog(snapshot.Apps);
         }
         catch
         {
             _catalogLoaded = false;
         }
+    }
+
+    /// <summary>
+    /// The first launch gives Start the same pinned applications as the dock so
+    /// the menu is useful immediately. Once seeded, an empty pin list is a real
+    /// user choice and is never repopulated.
+    /// </summary>
+    private void SeedStartPins()
+    {
+        if (_config.Start.PinsSeeded)
+        {
+            return;
+        }
+        if (_config.Start.Pins.Count == 0)
+        {
+            _config.Start.Pins = _config.Dock.Pins
+                .Where(p => !string.IsNullOrWhiteSpace(p.Target))
+                .Select(p => new StartPin
+                {
+                    Id = p.Id,
+                    Name = p.Name,
+                    Target = p.Target,
+                    Kind = p.Kind,
+                    IconPath = p.IconPath
+                })
+                .ToList();
+        }
+        _config.Start.PinsSeeded = true;
+        SaveConfig();
     }
 
     private void EnsureTray()
@@ -90,13 +128,25 @@ public sealed class ShellController : IDisposable
         _tray = new TrayIcon();
         _tray.LeftDoubleClick += () => _ = ToggleLaunchpadAsync();
         _tray.LaunchpadHotkey += () => _ = ToggleLaunchpadAsync();
+        _tray.StartHotkey += () => _ = ToggleStartAsync();
         _tray.RightClick += () =>
         {
             var menu = _tray.BuildMenu(ShellPalette.For(_config.Theme), ExecuteMenuCommand);
             _tray.ShowMenu(menu);
         };
-        _hotkeyRegistered = _tray.RegisterLaunchpadHotkey(_config.Launchpad.Hotkey);
+        RegisterHotkeys();
         _tray.Show("Teshii ShellHost");
+    }
+
+    private void RegisterHotkeys()
+    {
+        if (_tray is null)
+        {
+            return;
+        }
+        (_hotkeyRegistered, _startHotkeyRegistered) = _tray.RegisterHotkeys(
+            _config.Launchpad.Hotkey,
+            _config.Start.Enabled ? _config.Start.Hotkey : null);
     }
 
     private void ExecuteMenuCommand(string command)
@@ -105,6 +155,9 @@ public sealed class ShellController : IDisposable
         {
             case "launchpad":
                 _ = ToggleLaunchpadAsync();
+                break;
+            case "start":
+                _ = ToggleStartAsync();
                 break;
             case "studio":
                 OpenStudio();
@@ -128,10 +181,12 @@ public sealed class ShellController : IDisposable
     private void ApplyConfig()
     {
         _config.Normalize();
+        ApplyShellMode();
+        var overlaysEnabled = _config.ShellMode != "native";
         var palette = ShellPalette.For(_config.Theme);
         _spectrum.Configure(_config.Spectrum.Bars, _config.Spectrum.Sensitivity, _config.Spectrum.Smoothing);
 
-        if (_config.NowPlaying.Enabled)
+        if (overlaysEnabled && _config.NowPlaying.Enabled)
         {
             if (_nowPlaying is null)
             {
@@ -153,7 +208,7 @@ public sealed class ShellController : IDisposable
             _nowPlaying?.Hide();
         }
 
-        if (_config.Spectrum.Enabled)
+        if (overlaysEnabled && _config.Spectrum.Enabled)
         {
             if (_spectrumWindow is null)
             {
@@ -179,7 +234,7 @@ public sealed class ShellController : IDisposable
             _spectrum.Stop();
         }
 
-        if (_config.Dock.Enabled)
+        if (overlaysEnabled && _config.Dock.Enabled)
         {
             if (_dock is null)
             {
@@ -200,7 +255,7 @@ public sealed class ShellController : IDisposable
             _dock?.Hide();
         }
 
-        if (_config.TopBar.Enabled)
+        if (overlaysEnabled && _config.TopBar.Enabled)
         {
             if (_topBar is null)
             {
@@ -218,6 +273,29 @@ public sealed class ShellController : IDisposable
         {
             _launchpad.ApplyLayout(_config.Launchpad, palette);
         }
+
+        if (overlaysEnabled && _config.Start.Enabled)
+        {
+            if (_startMenu is null)
+            {
+                _startMenu = new StartMenuWindow();
+                _startMenu.PinsChanged += pins =>
+                {
+                    _config.Start.Pins = pins.ToList();
+                    _config.Start.Normalize();
+                    SaveConfig();
+                };
+            }
+            _startMenu.ApplyLayout(_config.Start, palette);
+            if (_catalogApps.Count > 0)
+            {
+                _startMenu.SetCatalog(_catalogApps);
+            }
+        }
+        else
+        {
+            _startMenu?.HideStart();
+        }
     }
 
     private async Task RefreshDockCatalogAsync()
@@ -227,6 +305,7 @@ public sealed class ShellController : IDisposable
             var snapshot = await _catalogSource.LoadAsync(CancellationToken.None);
             _catalogLoaded = true;
             _dock?.SetCatalog(snapshot.Apps);
+            _startMenu?.SetCatalog(snapshot.Apps);
         }
         catch
         {
@@ -241,6 +320,9 @@ public sealed class ShellController : IDisposable
             case "launchpad":
                 _ = ToggleLaunchpadAsync();
                 break;
+            case "start":
+                _ = ToggleStartAsync();
+                break;
             case "studio":
                 OpenStudio();
                 break;
@@ -250,11 +332,11 @@ public sealed class ShellController : IDisposable
         }
     }
 
-    private async Task ToggleLaunchpadAsync()
+    private async Task<bool> ToggleLaunchpadAsync()
     {
-        if (!_config.Launchpad.Enabled)
+        if (_config.ShellMode == "native" || !_config.Launchpad.Enabled)
         {
-            return;
+            return false;
         }
         if (_launchpad is null)
         {
@@ -262,6 +344,32 @@ public sealed class ShellController : IDisposable
             _launchpad.ApplyLayout(_config.Launchpad, ShellPalette.For(_config.Theme));
         }
         await _launchpad.ShowLaunchpadAsync();
+        return _launchpad.IsVisible;
+    }
+
+    private async Task<bool> ToggleStartAsync()
+    {
+        if (_config.ShellMode == "native" || !_config.Start.Enabled)
+        {
+            return false;
+        }
+        if (_startMenu is null)
+        {
+            _startMenu = new StartMenuWindow();
+            _startMenu.PinsChanged += pins =>
+            {
+                _config.Start.Pins = pins.ToList();
+                _config.Start.Normalize();
+                SaveConfig();
+            };
+            _startMenu.ApplyLayout(_config.Start, ShellPalette.For(_config.Theme));
+            if (_catalogApps.Count > 0)
+            {
+                _startMenu.SetCatalog(_catalogApps);
+            }
+        }
+        await _startMenu.ShowStartAsync();
+        return _startMenu.IsVisible;
     }
 
     public void SaveConfig()
@@ -274,6 +382,35 @@ public sealed class ShellController : IDisposable
         {
             _tray?.SetTip("Teshii ShellHost · config save failed");
             _tray?.Notify("Teshii ShellHost", "Could not save shell-host.json: " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Custom desktop mode auto-hides the native taskbar through the supported
+    /// AppBar state API. Enhanced and native modes never touch the user's
+    /// taskbar, and a taskbar hidden by Teshii is restored on mode change or
+    /// shutdown.
+    /// </summary>
+    private void ApplyShellMode()
+    {
+        var shouldHide = _config.ShellMode == "custom" && _config.HideNativeTaskbar;
+        if (shouldHide == _nativeTaskbarHiddenByUs)
+        {
+            return;
+        }
+        if (shouldHide)
+        {
+            // Remember the user's own taskbar preference so leaving custom mode
+            // never overwrites it with a hard-coded default.
+            _nativeTaskbarRestoreAutoHide = NativeTaskbarService.GetAutoHide();
+        }
+        if (NativeTaskbarService.SetAutoHide(shouldHide ? true : _nativeTaskbarRestoreAutoHide, out var error))
+        {
+            _nativeTaskbarHiddenByUs = shouldHide;
+        }
+        else
+        {
+            _tray?.Notify("Teshii Shell", error ?? "The Windows taskbar could not be changed.");
         }
     }
 
@@ -325,6 +462,34 @@ public sealed class ShellController : IDisposable
                     });
                 case "config.patch":
                     return await OnUiAsync(request.Id, () => PatchConfig(request));
+                case "catalog.search":
+                    return await CatalogSearchAsync(request);
+                case "shell.mode":
+                    return await OnUiAsync(request.Id, () =>
+                    {
+                        _config.ShellMode = ShellConfig.NormalizeShellMode(request.GetString("mode", _config.ShellMode));
+                        if (request.TryGet("hideNativeTaskbar", out var hide))
+                        {
+                            _config.HideNativeTaskbar = ReadBool(hide, _config.HideNativeTaskbar);
+                        }
+                        _config.Normalize();
+                        ApplyConfig();
+                        SaveConfig();
+                        return IpcResponse.Success(request.Id, new
+                        {
+                            shellMode = _config.ShellMode,
+                            hideNativeTaskbar = _config.HideNativeTaskbar,
+                            nativeTaskbar = NativeTaskbarService.Snapshot(),
+                            visibility = VisibilityState()
+                        });
+                    });
+                case "taskbar.autohide":
+                    var autoHide = request.GetBool("enabled", NativeTaskbarService.GetAutoHide());
+                    return NativeTaskbarService.SetAutoHide(autoHide, out var autoHideError)
+                        ? IpcResponse.Success(request.Id, NativeTaskbarService.Snapshot())
+                        : IpcResponse.Failure(request.Id, autoHideError ?? "The taskbar auto-hide state could not be changed.");
+                case "taskbar.state":
+                    return IpcResponse.Success(request.Id, NativeTaskbarService.Snapshot());
                 case "widgets.set":
                     return await OnUiAsync(request.Id, () => SetWidgets(request));
                 case "widgets.get":
@@ -335,6 +500,7 @@ public sealed class ShellController : IDisposable
                         dock = _config.Dock,
                         topBar = _config.TopBar,
                         launchpad = _config.Launchpad,
+                        start = _config.Start,
                         visibility = VisibilityState()
                     }));
                 case "media.status":
@@ -370,11 +536,45 @@ public sealed class ShellController : IDisposable
                         return IpcResponse.Success(request.Id, new { started = true, seconds = request.GetDouble("seconds", 4) });
                     });
                 case "launchpad.toggle":
+                    return await OnUiAsync(request.Id, async () =>
+                    {
+                        var visible = await ToggleLaunchpadAsync();
+                        return IpcResponse.Success(request.Id, new { visible });
+                    });
+                case "start.toggle":
+                    return await OnUiAsync(request.Id, async () =>
+                    {
+                        var visible = await ToggleStartAsync();
+                        return IpcResponse.Success(request.Id, new { visible });
+                    });
+                case "start.show":
+                    return await OnUiAsync(request.Id, async () =>
+                    {
+                        if (_config.ShellMode == "native")
+                        {
+                            return IpcResponse.Failure(request.Id,
+                                "Teshii Start is disabled in Native mode. Switch to Enhanced Native or Custom Desktop first.");
+                        }
+                        if (_startMenu is null || !_startMenu.IsVisible)
+                        {
+                            await ToggleStartAsync();
+                        }
+                        return IpcResponse.Success(request.Id, new { visible = _startMenu?.IsVisible ?? false });
+                    });
+                case "start.hide":
                     return await OnUiAsync(request.Id, () =>
                     {
-                        _ = ToggleLaunchpadAsync();
-                        return IpcResponse.Success(request.Id, new { visible = _launchpad?.IsVisible ?? false });
+                        _startMenu?.HideStart();
+                        return IpcResponse.Success(request.Id, new { visible = false });
                     });
+                case "start.pins":
+                    return IpcResponse.Success(request.Id, new { pins = _config.Start.Pins, seeded = _config.Start.PinsSeeded });
+                case "start.pin":
+                    return await OnUiAsync(request.Id, () => AddStartPin(request));
+                case "start.unpin":
+                    return await OnUiAsync(request.Id, () => RemoveStartPin(request));
+                case "start.launch":
+                    return await StartLaunchAsync(request);
                 case "launchpad.hide":
                     return await OnUiAsync(request.Id, () =>
                     {
@@ -391,6 +591,9 @@ public sealed class ShellController : IDisposable
                     _ = RefreshDockCatalogAsync();
                     _dock?.SetPins(_config.Dock.Pins);
                     return IpcResponse.Success(request.Id);
+                case "dock.items":
+                    return await OnUiAsync(request.Id, () => IpcResponse.Success(request.Id,
+                        _dock?.Snapshot() ?? new { layout = _config.Dock.Layout, position = _config.Dock.Position, visible = false, itemCount = 0, items = Array.Empty<object>() }));
                 case "quit":
                     return await OnUiAsync(request.Id, () =>
                     {
@@ -413,7 +616,7 @@ public sealed class ShellController : IDisposable
         var loaded = ShellConfig.Load(_configPath);
         _config = loaded;
         ApplyConfig();
-        _hotkeyRegistered = _tray?.RegisterLaunchpadHotkey(_config.Launchpad.Hotkey) ?? false;
+        RegisterHotkeys();
         return IpcResponse.Success("", new
         {
             theme = _config.Theme,
@@ -445,7 +648,7 @@ public sealed class ShellController : IDisposable
 
         updated.Normalize();
         _config = updated;
-        _hotkeyRegistered = _tray?.RegisterLaunchpadHotkey(_config.Launchpad.Hotkey) ?? _hotkeyRegistered;
+        RegisterHotkeys();
         ApplyConfig();
         SaveConfig();
         return IpcResponse.Success(request.Id, new
@@ -456,6 +659,7 @@ public sealed class ShellController : IDisposable
             dock = _config.Dock,
             topBar = _config.TopBar,
             launchpad = _config.Launchpad,
+            start = _config.Start,
             visibility = VisibilityState(),
             path = _configPath
         });
@@ -558,6 +762,155 @@ public sealed class ShellController : IDisposable
         return IpcResponse.Success(requestId, new { removed });
     }
 
+    private IpcResponse AddStartPin(IpcRequest request)
+    {
+        var target = request.GetString("target");
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            return IpcResponse.Failure(request.Id, "A Start pin target is required.");
+        }
+        var id = request.GetString("id");
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            id = target;
+        }
+        var pin = _config.Start.Pins.FirstOrDefault(p =>
+            string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(p.Target, target, StringComparison.OrdinalIgnoreCase));
+        if (pin is null)
+        {
+            pin = new StartPin { Id = id, Target = target };
+            _config.Start.Pins.Add(pin);
+        }
+        pin.Name = request.GetString("name", string.IsNullOrWhiteSpace(pin.Name) ? "Application" : pin.Name);
+        pin.Kind = request.GetString("kind", string.IsNullOrWhiteSpace(pin.Kind) ? "shortcut" : pin.Kind);
+        var icon = request.GetString("iconPath");
+        if (!string.IsNullOrWhiteSpace(icon))
+        {
+            pin.IconPath = icon;
+        }
+        _config.Start.Normalize();
+        RefreshStartLayout();
+        SaveConfig();
+        return IpcResponse.Success(request.Id, new { pins = _config.Start.Pins, pin });
+    }
+
+    private IpcResponse RemoveStartPin(IpcRequest request)
+    {
+        var id = request.GetString("id");
+        var target = request.GetString("target");
+        if (string.IsNullOrWhiteSpace(id) && string.IsNullOrWhiteSpace(target))
+        {
+            return IpcResponse.Failure(request.Id, "A Start pin id or target is required.");
+        }
+        var removed = _config.Start.Pins.RemoveAll(p =>
+            (!string.IsNullOrWhiteSpace(id) && string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrWhiteSpace(target) && string.Equals(p.Target, target, StringComparison.OrdinalIgnoreCase)));
+        if (removed > 0)
+        {
+            RefreshStartLayout();
+            SaveConfig();
+        }
+        return IpcResponse.Success(request.Id, new { removed, pins = _config.Start.Pins });
+    }
+
+    private void RefreshStartLayout()
+    {
+        _startMenu?.ApplyLayout(_config.Start, ShellPalette.For(_config.Theme));
+    }
+
+    private async Task<IpcResponse> CatalogSearchAsync(IpcRequest request)
+    {
+        if (_catalogApps.Count == 0)
+        {
+            try
+            {
+                var snapshot = await _catalogSource.LoadAsync(CancellationToken.None).ConfigureAwait(false);
+                _catalogApps = snapshot.Apps;
+                _catalogLoaded = true;
+                _dock?.SetCatalog(snapshot.Apps);
+                _startMenu?.SetCatalog(snapshot.Apps);
+            }
+            catch (Exception ex)
+            {
+                return IpcResponse.Failure(request.Id, "The installed application catalog could not be read.", ex.Message);
+            }
+        }
+        var query = request.GetString("query", "").Trim();
+        var limit = 60;
+        if (request.TryGet("limit", out var limitNode) && limitNode.TryGetInt32(out var parsed))
+        {
+            limit = Math.Clamp(parsed, 1, 200);
+        }
+        var matches = string.IsNullOrWhiteSpace(query)
+            ? _catalogApps
+            : _catalogApps.Where(a =>
+                a.DisplayName.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                (a.Category?.Contains(query, StringComparison.CurrentCultureIgnoreCase) ?? false));
+        var ordered = matches
+            .OrderBy(a => a.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .ToArray();
+        return IpcResponse.Success(request.Id, new
+        {
+            query,
+            total = ordered.Length,
+            apps = ordered.Take(limit).Select(a => new
+            {
+                a.Id,
+                a.DisplayName,
+                launchKind = a.LaunchKind.ToString().ToLowerInvariant(),
+                a.LaunchTarget,
+                a.IconSource,
+                a.Category
+            })
+        });
+    }
+
+    private async Task<IpcResponse> StartLaunchAsync(IpcRequest request)
+    {
+        var target = request.GetString("target");
+        var name = request.GetString("name");
+        if (string.IsNullOrWhiteSpace(target) && string.IsNullOrWhiteSpace(name))
+        {
+            return IpcResponse.Failure(request.Id, "A Start launch name or target is required.");
+        }
+        if (_catalogApps.Count == 0)
+        {
+            var snapshot = await _catalogSource.LoadAsync(CancellationToken.None).ConfigureAwait(false);
+            _catalogApps = snapshot.Apps;
+            _catalogLoaded = true;
+        }
+        AppEntry? app = null;
+        if (!string.IsNullOrWhiteSpace(target))
+        {
+            app = _catalogApps.FirstOrDefault(a =>
+                string.Equals(a.LaunchTarget, target, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(a.Id, target, StringComparison.OrdinalIgnoreCase));
+        }
+        if (app is null && !string.IsNullOrWhiteSpace(name))
+        {
+            app = _catalogApps.FirstOrDefault(a =>
+                       string.Equals(a.DisplayName, name, StringComparison.CurrentCultureIgnoreCase)) ??
+                   _catalogApps.FirstOrDefault(a =>
+                       a.DisplayName.Contains(name, StringComparison.CurrentCultureIgnoreCase));
+        }
+        if (app is null)
+        {
+            return IpcResponse.Failure(request.Id,
+                "No installed application matched the Start launch request.",
+                "name=" + name + " target=" + target);
+        }
+        var outcome = await _launcher.LaunchAsync(app, CancellationToken.None).ConfigureAwait(false);
+        return outcome.Success
+            ? IpcResponse.Success(request.Id, new
+            {
+                launched = true,
+                app = new { app.Id, app.DisplayName, app.LaunchKind, app.LaunchTarget },
+                detail = outcome.Detail
+            })
+            : IpcResponse.Failure(request.Id, outcome.Error ?? "The application could not be started.");
+    }
+
     private IpcResponse OpenTarget(IpcRequest request)
     {
         var target = request.GetString("target").ToLowerInvariant();
@@ -565,6 +918,9 @@ public sealed class ShellController : IDisposable
         {
             case "launchpad":
                 _ = ToggleLaunchpadAsync();
+                return IpcResponse.Success(request.Id);
+            case "start":
+                _ = ToggleStartAsync();
                 return IpcResponse.Success(request.Id);
             case "studio":
             case "settings":
@@ -720,7 +1076,14 @@ public sealed class ShellController : IDisposable
             configPath = _configPath,
             configLoadWarning = _config.LoadWarning,
             theme = _config.Theme,
+            shellMode = _config.ShellMode,
+            hideNativeTaskbar = _config.HideNativeTaskbar,
+            nativeTaskbar = NativeTaskbarService.Snapshot(),
             hotkeyRegistered = _hotkeyRegistered,
+            startHotkeyRegistered = _startHotkeyRegistered,
+            launchpadHotkey = _config.Launchpad.Hotkey,
+            startHotkey = _config.Start.Hotkey,
+            messageWindow = _tray?.Handle.ToInt64() ?? 0,
             visibility = VisibilityState(),
             media = _media.Snapshot,
             spectrum = _spectrum.Snapshot,
@@ -737,6 +1100,7 @@ public sealed class ShellController : IDisposable
             dock = _dock?.IsVisible ?? false,
             topBar = _topBar?.IsVisible ?? false,
             launchpad = _launchpad?.IsVisible ?? false,
+            start = _startMenu?.IsVisible ?? false,
             spectrumActive = _spectrum.Active
         };
     }
@@ -744,6 +1108,11 @@ public sealed class ShellController : IDisposable
     private Task<IpcResponse> OnUiAsync(string id, Func<IpcResponse> action)
     {
         return _dispatcher.InvokeAsync(action).Task;
+    }
+
+    private Task<IpcResponse> OnUiAsync(string id, Func<Task<IpcResponse>> action)
+    {
+        return _dispatcher.InvokeAsync(action).Task.Unwrap();
     }
 
     private static bool ReadBool(JsonElement element, bool fallback)
@@ -764,6 +1133,11 @@ public sealed class ShellController : IDisposable
             return;
         }
         _disposed = true;
+        if (_nativeTaskbarHiddenByUs)
+        {
+            NativeTaskbarService.SetAutoHide(_nativeTaskbarRestoreAutoHide, out _);
+            _nativeTaskbarHiddenByUs = false;
+        }
         _ipc?.Dispose();
         _tray?.Dispose();
         _spectrum.Dispose();
@@ -773,5 +1147,6 @@ public sealed class ShellController : IDisposable
         _dock?.Close();
         _topBar?.Close();
         _launchpad?.Close();
+        _startMenu?.Close();
     }
 }

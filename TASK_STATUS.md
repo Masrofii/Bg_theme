@@ -3,7 +3,7 @@
 Last updated: 2026-12-13  
 Baseline commit: `6d1b89c` (`main`); task-final delivery: `723d8b8`  
 Repository: current checkout of `origin/main`  
-Working state: the Tauri/React Studio in `studio/` is the current UI track; the PowerShell/WPF app remains the fallback. The persistent native shell host is part of the Studio installer.
+Working state: the Tauri/React Studio in `studio/` is the current UI track; the PowerShell/WPF app remains the fallback. The persistent native shell host is part of the Studio installer. The `task-shell-completion.txt` pass is in progress: P1 shell-mode, hosted Start, dock/taskbar and AppBar work is implemented and runtime-tested; P2–P4 remain.
 
 ## Snapshot
 
@@ -26,7 +26,7 @@ What it is not: a replacement for Explorer or the Windows taskbar. It installs p
 | Wallpaper index | `[DONE]` | 312 items indexed (12 local, 300 catalog previews), real dimensions, sizes, palette extraction, honest `PARTIAL`/`not downloaded` states. |
 | Themes | `[DONE]` | 8 presets read from the existing registry; apply writes `Palette.inc`, saves the theme, refreshes Rainmeter, and cascades cursor/Start/crosshair colour only when enabled. |
 | Taskbar | `[DONE for tested paths]` | TranslucentTB settings are rewritten through a comment-preserving block parser; desktop style/tint/alpha plus all seven contexts (including visible/maximized window, Start, Search, Task View and battery saver) are written, restarted, read back and compared. A journal snapshot supports previous/Windows-default restore; real pixel sampling is reported. Native `TaskbarAl` alignment is gated to Windows 11 and was not exercisable on this Windows 10 host. |
-| Start | `[DONE]` | 10 real pins preserved, order/add/remove written to `pinned.json`; accent written to Windows colourization; suggestions/recent registry values applied and re-read for verification. Grid/list is explicitly preview-only. |
+| Start | `[DONE]` | Two layers: the existing Windows Start pins/accent/preferences path is preserved, and Teshii Start is now a real ShellHost-hosted WPF window with 327 indexed applications, live search, launch, pin/unpin/reorder, grid/list/compact layouts, clock and a registered global hotkey. The Studio edits the live window, not a mock. Evidence: `artifacts/evidence/2da835e/start-hotkey.png`, `start-list-fixed.png`, `start-compact.png`. |
 | Widgets | `[DONE]` | 12 Rainmeter skins, enable/disable, `WindowX/Y` through `!Move`, shared style written to `Options.inc` and `widgets.json`. The Player and Visualizer widgets now drive the native ShellHost and deactivate their legacy Rainmeter skins; Rainmeter remains an explicit fallback. |
 | Cursor | `[DONE]` | 41 pack/shape entries across 35 pack folders, decoded `.cur` thumbnails, nine macOS-inspired Cupertino variants, 16×16 editor, transactional HKCU apply with registry readback and rollback, previous/Windows-backup restore. |
 | Crosshair | `[DONE]` | Reticle editor saved to `crosshair.json`; overlay start/stop/reset with real PID handling; preview mirrors geometry. |
@@ -36,20 +36,39 @@ What it is not: a replacement for Explorer or the Windows taskbar. It installs p
 | Sample wallpapers | `[DONE]` | Six Stitch reference scenes bundled in `studio/resources/samples`, installed to `Wallpapers\Samples`, labelled `SAMPLE` in every list. |
 | Tauri packaging | `[DONE]` | `src-tauri` with NSIS target, per-user install, bundled backend + samples + self-contained `resources\shell\Teshii.ShellHost.exe`, asset-protocol scope, capability set for window/dialog/fs/opener. Installer build and silent per-user install recorded in `TEST_REPORT.md`; the installed engine bootstraps against its own bundled resources. |
 | Persistent ShellHost | `[DONE]` | Self-contained WPF host over the versioned `Teshii.ShellHost.v1` current-user named pipe: tray icon, opt-in logon shortcut, config load/merge/save, live reload, and independent lifetime from Studio. |
+| Shell modes | `[DONE]` | `native` hides every Teshii overlay and blocks hosted Start; `enhanced` runs dock/taskbar, menu bar, widgets and Start beside the untouched Windows taskbar; `custom` alone may request native taskbar auto-hide through the Shell AppBar API. Leaving custom restores the captured prior auto-hide value. |
+| Dock / taskbar surface | `[DONE]` | One ShellHost window switches between floating dock and full-width taskbar from `DockConfig.layout`; real pinned and running app icons group by process and activate windows. |
+| Work-area reservation | `[DONE for tested paths]` | Optional AppBar reservation for the dock/taskbar and menu bar. Live measure: top bar reserved 32 px, taskbar reserved 70 px, both 102 px; maximized Notepad shrank by the same amount and returned to 1920×1080 on release. Survived an Explorer restart with the same host pid. |
 | Now Playing | `[DONE]` | Real GSMTC session metadata, cached source artwork, progress and play/pause/next/previous/seek. The live desktop render showed Edge/YouTube metadata with artwork and a working transport. No synthetic track when no session exists. |
 | Audio Spectrum | `[DONE]` | Real WASAPI shared-mode loopback into a 2048-sample FFT, 8–64 logarithmic bands, peaks, RMS/peak level and device/sample-rate labels. Paused audio reports zero; a real `Alarm01.wav` loopback produced non-zero bands and a captured render. |
 | Dock, menu bar, Launchpad | `[DONE]` | Native always-on-top dock with real shell icons for pinned/running apps, magnification, labels and activation; menu bar with active app, media, clock, network/volume/battery; searchable Launchpad over 327 real Start-menu entries with real icons. Four macOS-inspired/liquid/obsidian presets apply live over IPC. |
 | Studio appearance | `[DONE]` | Obsidian, Cupertino Light, Cupertino Dark, Liquid Glass and Graphite are CSS-variable palettes persisted as `settings.appearance`; a Playwright audit verified all 5 appearances across all 14 routes with zero console errors. Appearance changes only the Studio UI, never the desktop. |
 | Original app preserved | `[DONE]` | No WPF/PowerShell product file was removed. Modified and generated cursor assets remain in the working tree. |
 
+### Shell-completion pass (2026-12-13)
+
+Priority matrix from `task-shell-completion.txt`:
+
+| Priority | Status | What was actually verified | Remaining |
+|---|---|---|---|
+| P0 installed runtime | `[DONE for this host]` | The installed apphost was silently hanging because a new framework-dependent host was copied over an old self-contained runtime folder. Clean `dotnet publish -c Release -r win-x64 --self-contained true` + clean install made the installed `Teshii.ShellHost.exe` answer IPC again. Installed host then served `shell_status`, `shell_start`, `start_catalog` (Notepad first) and `start_hide`. | Repeat from a freshly rebuilt installer, not only a manual folder install. |
+| P1 coherent shell | `[DONE for tested paths]` | Native/enhanced/custom gating; hosted Start with 327 apps; Start wake hotkey; dock↔taskbar layout; AppBar work area; mode/auto-hide restoration; Explorer restart. JSON evidence: `p1-shell-runtime.json`, `p1-hotkeys.json`, `p1-multibar.json`, `p1-explorer-restart.json`. | Sleep/resume; duplicate-icon edge cases for unusual packaged apps; full desktop screenshot after unlock. |
+| P2 themes/editor | `[PENDING]` | Existing theme apply path remains; not re-audited in this pass. | Audit every editor control against the real desktop and fix preview-only labels. |
+| P3 media/spectrum/cursors/wallpaper | `[PENDING]` | Existing media/spectrum/cursor/wallpaper paths remain; not re-audited in this pass. | Same treatment: real apply, readback, before/after, restore. |
+| P4 recovery/installer/validation | `[PARTIAL]` | Self-contained publish and manual clean install proven; Studio build currently needs the Rust toolchain on PATH. | Rebuild/install NSIS setup, test repair/uninstall, crash and recovery, final validation matrix. |
+
+Start hotkey reality: the shipped `Ctrl+Alt+S` default is owned by another application on this machine, so `RegisterHotKey` returned `ERROR_HOTKEY_ALREADY_REGISTERED` (1409). The config normalizes that exact legacy value to `Ctrl+Alt+Shift+S`, the host registers both Launchpad and Start gestures, and status reports each result. Posting `WM_HOTKEY` to the host message window toggled Start and Launchpad; native mode rejected the Start hotkey.
+
+Evidence for this pass lives in `artifacts/evidence/2da835e/`. The session is locked (`LogonUI`), so full-desktop `CopyFromScreen` captures remain unavailable; the Start, dock, taskbar and menu-bar captures are real `PrintWindow` renders of the live windows, not mockups.
+
 ### Limits carried forward
 
 | Item | Status | Note |
 |---|---|---|
 | Multi-monitor / mixed DPI | `[TODO]` | ShellHost places windows on the primary work area; no per-monitor overrides. |
-| Start menu layout | `[PREVIEW ONLY]` | `start-layout.json` is written but the WPF Start does not read grid/list yet. |
+| Start menu layout | `[DONE]` | Grid, list and compact are read by the hosted WPF Start and applied live; wide/height/icon size/opacity are also live. |
 | Taskbar icon alignment | `[WINDOWS 11 ONLY]` | `TaskbarAl` is written/read back on Windows 11; this Windows 10 host reports it unsupported and disables the control. The custom dock is the supported centered layout. |
-| Dock work-area reservation | `[TODO]` | The dock is an overlay; it does not reserve an AppBar exclusive zone or restore reserved space after a crash. |
+| Dock work-area reservation | `[DONE for tested paths]` | AppBar reserve/release read back through `GetMonitorInfo` and a maximized window. Host crash cleanup is handled by the OS AppBar teardown but has not been separately tested; sleep/resume is also untested. |
 | Marketplace | `[LOCAL ONLY]` | Indexes installed assets; no remote catalog, account or telemetry by design. |
 | Signed installer / CI | `[TODO]` | NSIS output is unsigned and built locally; the bundled ShellHost is also unsigned. |
 | Localization | `[TODO]` | English only. |

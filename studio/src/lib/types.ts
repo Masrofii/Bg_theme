@@ -212,6 +212,59 @@ export interface ShellPreset {
   launchpad?: Record<string, unknown>;
 }
 
+export interface ShellStartPin {
+  id: string;
+  name: string;
+  target: string;
+  kind: string;
+  iconPath?: string | null;
+}
+
+export interface ShellStartState {
+  enabled: boolean;
+  visible: boolean;
+  layout: "grid" | "list" | "compact";
+  showPins: boolean;
+  showAllApps: boolean;
+  showSearch: boolean;
+  showClock: boolean;
+  showLabels: boolean;
+  width: number;
+  height: number;
+  iconSize: number;
+  opacity: number;
+  corner: number;
+  hotkey?: string;
+  hotkeyRegistered?: boolean;
+  pins: ShellStartPin[];
+}
+
+export interface ShellDockState {
+  enabled: boolean;
+  layout: "dock" | "taskbar";
+  position: "bottom" | "top" | "left" | "right";
+  iconSize: number;
+  gap: number;
+  opacity: number;
+  corner: number;
+  magnify: boolean;
+  showLabels: boolean;
+  showClock: boolean;
+  reserveSpace: boolean;
+  autoHide: boolean;
+  showRunning: boolean;
+  pinCount: number;
+}
+
+export interface ShellTopBarState {
+  enabled: boolean;
+  visible: boolean;
+  height: number;
+  opacity: number;
+  reserveSpace: boolean;
+  showClock: boolean;
+}
+
 export interface ShellState {
   available: boolean;
   running: boolean;
@@ -220,6 +273,14 @@ export interface ShellState {
   configPath: string;
   detail: string;
   theme: string;
+  shellMode?: "native" | "enhanced" | "custom";
+  hideNativeTaskbar?: boolean;
+  nativeTaskbar?: ShellNativeTaskbar | null;
+  dockLayout?: "dock" | "taskbar";
+  dockReserveSpace?: boolean;
+  dock?: ShellDockState;
+  topBar?: ShellTopBarState;
+  start?: ShellStartState;
   themes: string[];
   presets: ShellPreset[];
   autostart: { enabled: boolean; path: string; target: string | null };
@@ -227,6 +288,13 @@ export interface ShellState {
   visibility?: Record<string, boolean>;
   media?: Record<string, unknown> | null;
   spectrumState?: Record<string, unknown> | null;
+}
+
+export interface ShellNativeTaskbar {
+  taskbarFound: boolean;
+  state: number;
+  autoHide: boolean;
+  alwaysOnTop: boolean;
 }
 
 export interface PinnedApp {

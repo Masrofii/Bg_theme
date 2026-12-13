@@ -15,6 +15,25 @@
         <Border.Effect>
             <DropShadowEffect BlurRadius="30" ShadowDepth="7" Direction="270" Opacity="0.6" Color="#000000" />
         </Border.Effect>
-        <StackPanel x:Name="ContentPanel" Orientation="Horizontal" Margin="10" />
+        <Grid x:Name="ContentGrid" Margin="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel x:Name="ContentPanel" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" />
+            <StackPanel x:Name="RightPanel" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                        Visibility="Collapsed">
+                <Border x:Name="ClockBorder" CornerRadius="8" Padding="10,4" Margin="8,0,0,0"
+                        Background="#14FFFFFF">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="ClockText" Text="--:--" FontFamily="Segoe UI" FontSize="13"
+                                   FontWeight="SemiBold" Foreground="#E8F1F3" HorizontalAlignment="Right" />
+                        <TextBlock x:Name="DateText" Text="" FontFamily="Segoe UI" FontSize="9.5"
+                                   Foreground="#93A4A8" HorizontalAlignment="Right" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
     </Border>
 </Window>

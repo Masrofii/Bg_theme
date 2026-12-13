@@ -1,0 +1,88 @@
+﻿{
+    "startedAt":  "2026-12-13T19:29:46.9939690+03:00",
+    "hotkey":  {
+                   "gesture":  "Ctrl+Alt+Shift+S",
+                   "registered":  true
+               },
+    "visibilityBoth":  {
+                           "nowPlaying":  true,
+                           "spectrum":  true,
+                           "dock":  true,
+                           "topBar":  true,
+                           "launchpad":  false,
+                           "start":  false,
+                           "spectrumActive":  true
+                       },
+    "workArea":  {
+                     "none":  {
+                                  "left":  0,
+                                  "top":  0,
+                                  "width":  1920,
+                                  "height":  1080
+                              },
+                     "topOnly":  {
+                                     "left":  0,
+                                     "top":  32,
+                                     "width":  1920,
+                                     "height":  1048
+                                 },
+                     "both":  {
+                                  "left":  0,
+                                  "top":  32,
+                                  "width":  1920,
+                                  "height":  978
+                              },
+                     "released":  {
+                                      "left":  0,
+                                      "top":  0,
+                                      "width":  1920,
+                                      "height":  1080
+                                  },
+                     "topHeight":  32,
+                     "bothTopHeight":  32,
+                     "bothBottomReserve":  70,
+                     "releasedDelta":  0
+                 },
+    "maximized":  {
+                      "none":  {
+                                   "left":  -8,
+                                   "top":  -8,
+                                   "width":  1936,
+                                   "height":  1096
+                               },
+                      "topOnly":  {
+                                      "left":  -8,
+                                      "top":  24,
+                                      "width":  1936,
+                                      "height":  1064
+                                  },
+                      "both":  {
+                                   "left":  -8,
+                                   "top":  24,
+                                   "width":  1936,
+                                   "height":  994
+                               },
+                      "released":  {
+                                       "left":  -8,
+                                       "top":  -8,
+                                       "width":  1936,
+                                       "height":  1096
+                                   },
+                      "topDelta":  32,
+                      "bothHeightDelta":  102,
+                      "releasedHeightDelta":  0
+                  },
+    "final":  {
+                  "dockLayout":  "dock",
+                  "dockReserve":  false,
+                  "topReserve":  false,
+                  "startHotkey":  "Ctrl+Alt+Shift+S",
+                  "workArea":  {
+                                   "left":  0,
+                                   "top":  0,
+                                   "width":  1920,
+                                   "height":  1080
+                               }
+              },
+    "finishedAt":  "2026-12-13T19:30:02.2959124+03:00"
+}

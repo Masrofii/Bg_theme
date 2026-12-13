@@ -8,6 +8,35 @@ Each entry is based on the checked-out code, not on an old report. "Before" refe
 
 ## Fixed in the task-final shell/Studio pass
 
+### BUG-023 — Installed ShellHost apphost hung before IPC when old self-contained runtime files were present
+
+**Severity:** P0 (installed runtime unusable while the source build worked)  
+**Evidence:** a fresh framework-dependent `Teshii.ShellHost.exe` was copied into `%LOCALAPPDATA%\Teshii Studio\resources\shell` over the previous self-contained publish. The apphost started, stayed alive with no WPF windows and no log line, and `\\.\pipe\Teshii.ShellHost.v1` never appeared; `shell_start` returned “did not answer on its local IPC pipe”. Running the same DLL through `dotnet` worked, proving the source and config were fine.  
+**Fix:** build and install a single coherent self-contained host (`dotnet publish -c Release -r win-x64 --self-contained true`), clearing the stale runtime folder first. The installed apphost then answered IPC on its own.  
+**Regression:** installed `shell_status` returned `running=true`, `pid=41544`, `hotkeyRegistered=true`; `shell_start` returned `visible=true`; `start_catalog` returned real apps; `start_hide` returned `visible=false`.
+
+### BUG-024 — Teshii Start had a hotkey field that was never registered, and its default conflicted with another app
+
+**Severity:** P1 (documented control did nothing)  
+**Evidence:** `TrayIcon` registered only `HotkeyLaunchpad`; the Start `Hotkey` value was never passed to `RegisterHotKey`. In addition, the shipped default `Ctrl+Alt+S` failed registration with Win32 error 1409 (`ERROR_HOTKEY_ALREADY_REGISTERED`) on this host, so even adding a call would have failed silently.  
+**Fix:** register both gestures through one `RegisterHotkeys` call, expose `startHotkeyRegistered` in status, migrate the exact legacy default to `Ctrl+Alt+Shift+S`, and add a Start hotkey control with registered/not-registered readback in Start Studio.  
+**Regression:** status reported `launchpad=true`, `start=true`; posting `WM_HOTKEY` 0x7E51/0x7E52 toggled Launchpad and Start; native mode refused the Start gesture. `p1-hotkeys.json`.
+
+### BUG-025 — First Start open showed an empty menu while it indexed applications
+
+**Severity:** P1 (first-use experience looked broken)  
+**Evidence:** a hotkey-triggered Start capture at 760×640 showed “INDEXING INSTALLED APPLICATIONS…” with no pins or apps even though the host had already indexed 327 applications. Start loaded its own catalog only on first `ShowStartAsync`.  
+**Fix:** reuse the host catalog via `StartMenuWindow.SetCatalog`, seed it when the window is created and whenever the host catalog refreshes, so the first hotkey press paints pins and applications immediately.  
+**Regression:** repeat hotkey capture showed 4 pins and 327 applications at 19:29, with `Enter opens the first match` and the real clock.
+
+### BUG-026 — Dock lost real icons and could match the wrong running process
+
+**Severity:** P2 (visual correctness and activation grouping)  
+**Evidence:** dock pins for `explorer.exe` and packaged Settings did not resolve an icon path, and `PinMatches` used substring comparisons against every running process name, which could attach a running window to the wrong pin.  
+**Fix:** resolve bare executable names against System32/Windows and the app catalog, pass packaged identities to the icon cache, and replace substring matching with exact path/process/alias matching.  
+**Regression:** dock snapshot reported 19 real items with running/active/window counts; taskbar/dock captures show real Edge, Explorer, Notepad, Settings and running-app icons.
+
+
 ### BUG-018 — TranslucentTB JSON replacement could corrupt the next digit
 
 **Severity:** P0 (invalid taskbar settings)  

@@ -312,6 +312,51 @@ function Get-ShellState {
         }
     }
     $autostart = Get-ShellAutostartInfo
+    $startConfig = Get-Field $config 'start' $null
+    $dockConfig = Get-Field $config 'dock' $null
+    $startState = [ordered]@{
+        enabled = [bool](Get-Field $startConfig 'enabled' $true)
+        visible = [bool](Get-Field $visibility 'start' $false)
+        layout = [string](Get-Field $startConfig 'layout' 'grid')
+        showPins = [bool](Get-Field $startConfig 'showPins' $true)
+        showAllApps = [bool](Get-Field $startConfig 'showAllApps' $true)
+        showSearch = [bool](Get-Field $startConfig 'showSearch' $true)
+        showClock = [bool](Get-Field $startConfig 'showClock' $true)
+        showLabels = [bool](Get-Field $startConfig 'showLabels' $true)
+        width = [double](Get-Field $startConfig 'width' 760)
+        height = [double](Get-Field $startConfig 'height' 640)
+        iconSize = [double](Get-Field $startConfig 'iconSize' 42)
+        opacity = [double](Get-Field $startConfig 'opacity' 0.96)
+        corner = [double](Get-Field $startConfig 'corner' 22)
+        hotkey = [string](Get-Field $startConfig 'hotkey' 'Ctrl+Alt+Shift+S')
+        hotkeyRegistered = [bool](Get-Field $status 'startHotkeyRegistered' $false)
+        pins = @(Get-Field $startConfig 'pins' @())
+    }
+    $dockState = [ordered]@{
+        enabled = [bool](Get-Field $dockConfig 'enabled' $false)
+        layout = [string](Get-Field $dockConfig 'layout' 'dock')
+        position = [string](Get-Field $dockConfig 'position' 'bottom')
+        iconSize = [double](Get-Field $dockConfig 'iconSize' 44)
+        gap = [double](Get-Field $dockConfig 'gap' 10)
+        opacity = [double](Get-Field $dockConfig 'opacity' 0.72)
+        corner = [double](Get-Field $dockConfig 'corner' 22)
+        magnify = [bool](Get-Field $dockConfig 'magnify' $true)
+        showLabels = [bool](Get-Field $dockConfig 'showLabels' $true)
+        showClock = [bool](Get-Field $dockConfig 'showClock' $true)
+        reserveSpace = [bool](Get-Field $dockConfig 'reserveSpace' $false)
+        autoHide = [bool](Get-Field $dockConfig 'autoHide' $false)
+        showRunning = [bool](Get-Field $dockConfig 'showRunning' $true)
+        pinCount = @(Get-Field $dockConfig 'pins' @()).Count
+    }
+    $topBarConfig = Get-Field $config 'topBar' $null
+    $topBarState = [ordered]@{
+        enabled = [bool](Get-Field $topBarConfig 'enabled' $false)
+        visible = [bool](Get-Field $visibility 'topBar' $false)
+        height = [double](Get-Field $topBarConfig 'height' 30)
+        opacity = [double](Get-Field $topBarConfig 'opacity' 0.66)
+        reserveSpace = [bool](Get-Field $topBarConfig 'reserveSpace' $false)
+        showClock = [bool](Get-Field $topBarConfig 'showClock' $true)
+    }
     $detail = if (-not $exe) { 'Teshii ShellHost is not built or installed. Live media, spectrum, dock and Launchpad cannot start.' }
         elseif (-not $running) { 'The persistent shell host is installed but not running; the first action starts it.' }
         elseif (-not $status) { 'The shell host is running but did not answer its status request.' }
@@ -324,6 +369,16 @@ function Get-ShellState {
         configPath = $configPath
         detail = $detail
         theme = [string](Get-Field $config 'theme' 'obsidian')
+        shellMode = [string](Get-Field $config 'shellMode' 'enhanced')
+        hideNativeTaskbar = [bool](Get-Field $config 'hideNativeTaskbar' $false)
+        nativeTaskbar = Get-Field $status 'nativeTaskbar' $null
+        dockLayout = [string](Get-Field $dockConfig 'layout' 'dock')
+        dockReserveSpace = [bool](Get-Field $dockConfig 'reserveSpace' $false)
+        launchpadHotkeyRegistered = [bool](Get-Field $status 'hotkeyRegistered' $false)
+        hotkeyRegistered = [bool](Get-Field $status 'startHotkeyRegistered' $false)
+        dock = $dockState
+        topBar = $topBarState
+        start = $startState
         themes = @($script:ShellThemeIds)
         presets = @($script:ShellPresets)
         autostart = $autostart
@@ -405,4 +460,101 @@ function Invoke-ShellRestart {
     if (-not $started) { throw 'Teshii ShellHost is not installed.' }
     if (-not (Wait-ShellHostReady 15000)) { throw 'Teshii ShellHost did not become ready after restart.' }
     return [ordered]@{ started = $true; shell = Get-ShellState }
+}
+
+function Invoke-ShellPatch($Payload) {
+    $patch = Get-Field $Payload 'patch' $null
+    if ($null -eq $patch) { throw 'A shell configuration patch object is required.' }
+    $result = Invoke-ShellHostAction 'config.patch' ([ordered]@{ patch = $patch }) 25000
+    return [ordered]@{
+        applied = $true
+        state = $result
+        shell = Get-ShellState
+    }
+}
+
+function Invoke-ShellModeApply($Payload) {
+    $mode = [string](Get-Field $Payload 'mode' 'enhanced')
+    if (@('native', 'enhanced', 'custom') -notcontains $mode) {
+        throw "Unknown shell mode '$mode'. Use native, enhanced or custom."
+    }
+    $arguments = [ordered]@{ mode = $mode }
+    $hide = Get-Field $Payload 'hideNativeTaskbar' $null
+    if ($null -ne $hide) { $arguments.hideNativeTaskbar = [bool]$hide }
+    $result = Invoke-ShellHostAction 'shell.mode' $arguments 25000
+    return [ordered]@{
+        mode = $mode
+        result = $result
+        shell = Get-ShellState
+    }
+}
+
+function Invoke-ShellStartShow {
+    $result = Invoke-ShellHostAction 'start.show' ([ordered]@{}) 25000
+    return [ordered]@{
+        launched = $true
+        host = 'Teshii.ShellHost'
+        visible = [bool](Get-Field $result 'visible' $false)
+        state = $result
+    }
+}
+
+function Invoke-ShellStartHide {
+    $result = Invoke-ShellHostAction 'start.hide' ([ordered]@{}) 15000
+    return [ordered]@{ visible = [bool](Get-Field $result 'visible' $false); state = $result }
+}
+
+function Invoke-ShellStartPin($Payload) {
+    if (-not (Get-Field $Payload 'target' '')) { throw 'A Start pin target is required.' }
+    $result = Invoke-ShellHostAction 'start.pin' $Payload 15000
+    return [ordered]@{
+        pin = Get-Field $result 'pin' $null
+        pins = @(Get-Field $result 'pins' @())
+        shell = Get-ShellState
+    }
+}
+
+function Invoke-ShellStartUnpin($Payload) {
+    if (-not (Get-Field $Payload 'id' '') -and -not (Get-Field $Payload 'target' '')) {
+        throw 'A Start pin id or target is required.'
+    }
+    $result = Invoke-ShellHostAction 'start.unpin' $Payload 15000
+    return [ordered]@{
+        removed = [int](Get-Field $result 'removed' 0)
+        pins = @(Get-Field $result 'pins' @())
+        shell = Get-ShellState
+    }
+}
+
+function Invoke-ShellStartLaunch($Payload) {
+    if (-not (Get-Field $Payload 'name' '') -and -not (Get-Field $Payload 'target' '')) {
+        throw 'A Start launch name or target is required.'
+    }
+    $result = Invoke-ShellHostAction 'start.launch' $Payload 25000
+    return [ordered]@{
+        launched = [bool](Get-Field $result 'launched' $false)
+        app = Get-Field $result 'app' $null
+        detail = Get-Field $result 'detail' $null
+    }
+}
+
+function Invoke-ShellCatalogSearch($Payload) {
+    $arguments = [ordered]@{
+        query = [string](Get-Field $Payload 'query' '')
+        limit = [int](Get-Field $Payload 'limit' 60)
+    }
+    $result = Invoke-ShellHostAction 'catalog.search' $arguments 25000
+    return [ordered]@{
+        apps = @(Get-Field $result 'apps' @())
+        total = [int](Get-Field $result 'total' 0)
+    }
+}
+
+function Invoke-ShellTaskbarAutoHide($Payload) {
+    $enabled = [bool](Get-Field $Payload 'enabled' $true)
+    $result = Invoke-ShellHostAction 'taskbar.autohide' ([ordered]@{ enabled = $enabled }) 15000
+    return [ordered]@{
+        requested = $enabled
+        nativeTaskbar = $result
+    }
 }

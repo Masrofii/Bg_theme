@@ -503,13 +503,25 @@ function Invoke-StartPreferences($Payload) {
 }
 
 function Invoke-StartShow {
+    # The persistent ShellHost owns the real Start menu. The legacy PowerShell
+    # panel is only a fallback for machines where the native host is missing.
+    $exe = Get-ShellHostExePath
+    if ($exe) {
+        $result = Invoke-ShellHostAction 'start.show' ([ordered]@{}) 25000
+        return [ordered]@{
+            launched = $true
+            host = 'Teshii.ShellHost'
+            script = $null
+            visible = [bool](Get-Field $result 'visible' $false)
+        }
+    }
     if (-not (Test-Path -LiteralPath $script:StartScript)) {
-        throw 'TeshiiStart.ps1 is missing from Documents\Teshii.'
+        throw 'Teshii Start is unavailable: Teshii ShellHost is not installed and TeshiiStart.ps1 is missing.'
     }
     $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', $script:StartScript)
     Start-Process -FilePath $ps -ArgumentList $arguments -WindowStyle Hidden
-    return [ordered]@{ launched = $true; script = $script:StartScript }
+    return [ordered]@{ launched = $true; host = 'TeshiiStart.ps1'; script = $script:StartScript; visible = $null }
 }
 
 function Invoke-StartAccent($Name) {

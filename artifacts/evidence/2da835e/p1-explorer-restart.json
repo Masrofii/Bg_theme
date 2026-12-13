@@ -1,0 +1,40 @@
+﻿{
+    "startedAt":  "2026-12-13T19:38:28.2579982+03:00",
+    "explorerBefore":  11800,
+    "reservation":  {
+                        "before":  {
+                                       "top":  0,
+                                       "height":  998
+                                   },
+                        "afterExplorerRestart":  {
+                                                     "top":  0,
+                                                     "height":  998
+                                                 },
+                        "deltaHeight":  0,
+                        "hostAlive":  true,
+                        "hostPidBefore":  41544,
+                        "hostPidAfter":  41544,
+                        "sameHost":  true,
+                        "visibility":  {
+                                           "nowPlaying":  true,
+                                           "spectrum":  true,
+                                           "dock":  true,
+                                           "topBar":  true,
+                                           "launchpad":  false,
+                                           "start":  false,
+                                           "spectrumActive":  true
+                                       }
+                    },
+    "final":  {
+                  "dockLayout":  "dock",
+                  "workArea":  {
+                                   "top":  0,
+                                   "height":  998
+                               },
+                  "explorer":  [
+                                   13888,
+                                   32108
+                               ]
+              },
+    "finishedAt":  "2026-12-13T19:38:36.7202540+03:00"
+}

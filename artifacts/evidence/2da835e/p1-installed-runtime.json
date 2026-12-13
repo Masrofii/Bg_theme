@@ -1,0 +1,17 @@
+﻿{
+    "capturedAt":  "2026-12-13T19:41:50.7387991+03:00",
+    "exe":  "C:\\Users\\Administrator\\AppData\\Local\\Teshii Studio\\resources\\shell\\Teshii.ShellHost.exe",
+    "running":  true,
+    "pid":  41544,
+    "shellMode":  "enhanced",
+    "hotkey":  "Ctrl+Alt+Shift+S",
+    "hotkeyRegistered":  true,
+    "startShowOk":  true,
+    "visible":  true,
+    "pins":  4,
+    "capture":  "window=17701296 rect=580,262 760x640\r\nprintWindow=True\r\nsaved=C:\\Users\\Administrator\\Documents\\Teshii\\artifacts\\evidence\\2da835e\\start-installed.png bytes=77056",
+    "catalogTotal":  6,
+    "catalogFirst":  "Notepad",
+    "hideOk":  true,
+    "hidden":  false
+}

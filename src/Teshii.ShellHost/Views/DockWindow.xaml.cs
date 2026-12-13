@@ -34,14 +34,17 @@ public partial class DockWindow : Window
     private readonly AppIconCache _icons = new();
     private readonly DispatcherTimer _refreshTimer;
     private readonly DispatcherTimer _autoHideTimer;
+    private readonly DispatcherTimer _clockTimer;
     private readonly List<(DockItem Item, Button Button, Border Tile)> _visuals = new();
     private List<DockPin> _pins = new();
+    private IReadOnlyList<DockItem> _items = Array.Empty<DockItem>();
     private IReadOnlyList<Teshii.Core.Models.AppEntry> _catalog = Array.Empty<Teshii.Core.Models.AppEntry>();
     private DockConfig _config = new();
     private ShellPalette _palette = ShellPalette.For("Obsidian");
     private string _signature = "";
     private DateTimeOffset _leftAt = DateTimeOffset.MinValue;
     private bool _autoHidden;
+    private AppBarReservation? _appBar;
 
     public DockWindow()
     {
@@ -50,18 +53,26 @@ public partial class DockWindow : Window
         _refreshTimer.Tick += (_, _) => RefreshRunning();
         _autoHideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(140) };
         _autoHideTimer.Tick += (_, _) => AutoHideTick();
+        _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _clockTimer.Tick += (_, _) => UpdateClock();
+        UpdateClock();
         Loaded += (_, _) =>
         {
             Place();
             RefreshRunning();
+            UpdateReservation();
+            Place();
             _refreshTimer.Start();
             _autoHideTimer.Start();
+            _clockTimer.Start();
         };
         SizeChanged += (_, _) => Place();
         Closed += (_, _) =>
         {
             _refreshTimer.Stop();
             _autoHideTimer.Stop();
+            _clockTimer.Stop();
+            _appBar?.Dispose();
         };
     }
 
@@ -90,6 +101,27 @@ public partial class DockWindow : Window
         RefreshRunning();
     }
 
+    public object Snapshot()
+    {
+        return new
+        {
+            layout = _config.Layout,
+            position = _config.Position,
+            visible = IsVisible,
+            itemCount = _items.Count,
+            items = _items.Select(i => new
+            {
+                i.Id,
+                i.Name,
+                i.Kind,
+                i.Target,
+                running = i.IsRunning,
+                active = i.IsActive,
+                windows = i.Windows.Count
+            })
+        };
+    }
+
     public void ApplyLayout(DockConfig config, ShellPalette palette)
     {
         _config = config;
@@ -97,23 +129,91 @@ public partial class DockWindow : Window
         Visibility = config.Enabled ? Visibility.Visible : Visibility.Collapsed;
         if (!config.Enabled)
         {
+            _appBar?.Release();
             return;
         }
         Show();
         Topmost = true;
-        Shell.CornerRadius = new CornerRadius(config.Corner);
+        var isTaskbar = config.Layout == "taskbar";
+        if (isTaskbar)
+        {
+            SizeToContent = SizeToContent.Manual;
+            Height = TaskbarHeight();
+            Width = Math.Max(480, SystemParameters.WorkArea.Width);
+            Shell.CornerRadius = new CornerRadius(0);
+            Shell.BorderThickness = config.Position == "top"
+                ? new Thickness(0, 0, 0, 1)
+                : new Thickness(0, 1, 0, 0);
+            RightPanel.Visibility = config.ShowClock ? Visibility.Visible : Visibility.Collapsed;
+        }
+        else
+        {
+            SizeToContent = SizeToContent.WidthAndHeight;
+            Shell.CornerRadius = new CornerRadius(config.Corner);
+            Shell.BorderThickness = new Thickness(1);
+            RightPanel.Visibility = Visibility.Collapsed;
+        }
         Shell.Background = new SolidColorBrush(Color.FromArgb(
             (byte)Math.Clamp(Math.Round(config.Opacity * 255), 0, 255),
             palette.Surface.R, palette.Surface.G, palette.Surface.B));
         Shell.BorderBrush = new SolidColorBrush(Color.FromArgb(
             Math.Max((byte)40, palette.Border.A), palette.Border.R, palette.Border.G, palette.Border.B));
-        ContentPanel.Margin = new Thickness(config.Padding);
+        ContentGrid.Margin = new Thickness(config.Padding);
         ContentPanel.Orientation = config.Position is "left" or "right"
             ? Orientation.Vertical
             : Orientation.Horizontal;
+        ClockText.Foreground = palette.TextBrush;
+        DateText.Foreground = palette.MutedBrush;
+        ClockBorder.Background = new SolidColorBrush(ShellPalette.WithAlpha(palette.Text, 0.07));
+        UpdateClock();
         _signature = "";
         RefreshRunning();
+        UpdateReservation();
         Place();
+    }
+
+    private bool UpdateReservation()
+    {
+        if (!_config.Enabled || !IsLoaded || !_config.ReserveSpace || _config.AutoHide)
+        {
+            if (_appBar?.IsRegistered == true)
+            {
+                _appBar.Release();
+                return true;
+            }
+            return false;
+        }
+        _appBar ??= new AppBarReservation(this);
+        var edge = _config.Position;
+        double thickness;
+        if (_config.Layout == "taskbar")
+        {
+            edge = _config.Position == "top" ? "top" : "bottom";
+            thickness = TaskbarHeight();
+        }
+        else
+        {
+            thickness = edge is "left" or "right" ? ActualWidth : ActualHeight;
+        }
+        if (thickness <= 0)
+        {
+            thickness = 80;
+        }
+        var before = _appBar.IsRegistered;
+        _appBar.Reserve(edge, thickness);
+        return _appBar.IsRegistered != before;
+    }
+
+    private double TaskbarHeight()
+    {
+        return Math.Round(_config.Padding * 2 + _config.IconSize + 8);
+    }
+
+    private void UpdateClock()
+    {
+        var now = DateTime.Now;
+        ClockText.Text = now.ToString("HH:mm");
+        DateText.Text = now.ToString("ddd d MMM");
     }
 
     private void RefreshRunning()
@@ -192,6 +292,14 @@ public partial class DockWindow : Window
         }
 
         var items = new List<DockItem>();
+        items.Add(new DockItem
+        {
+            Id = "special:start",
+            Name = "Start",
+            Kind = "special",
+            IsSpecial = true,
+            SpecialCommand = "start"
+        });
         items.AddRange(pinItems);
         if (_config.ShowRunning)
         {
@@ -216,7 +324,8 @@ public partial class DockWindow : Window
 
         var signature = string.Join("|", items.Select(i =>
             i.Id + ":" + i.IsActive + ":" + i.IsRunning + ":" + i.Windows.Count)) +
-                        "|" + _config.IconSize + "|" + _config.ShowLabels + "|" + _config.Position;
+                        "|" + _config.IconSize + "|" + _config.ShowLabels + "|" + _config.Position +
+                        "|" + _config.Layout + "|" + _config.ShowClock;
         if (signature == _signature)
         {
             return;
@@ -228,6 +337,7 @@ public partial class DockWindow : Window
 
     private void Build(IReadOnlyList<DockItem> items)
     {
+        _items = items;
         ContentPanel.Children.Clear();
         _visuals.Clear();
         for (var i = 0; i < items.Count; i++)
@@ -288,8 +398,12 @@ public partial class DockWindow : Window
             VerticalAlignment = VerticalAlignment.Top,
             RenderTransformOrigin = new Point(0.5, 1)
         };
-        var image = _icons.Get(item.IconPath);
-        if (item.IsSpecial && item.SpecialCommand == "launchpad")
+        var image = _icons.GetIcon(item.IconPath, item.Kind.Equals("packaged", StringComparison.OrdinalIgnoreCase) ? item.Target : null);
+        if (item.IsSpecial && item.SpecialCommand == "start")
+        {
+            tile.Child = BuildStartGlyph(size);
+        }
+        else if (item.IsSpecial && item.SpecialCommand == "launchpad")
         {
             tile.Child = BuildLaunchpadGlyph(size);
         }
@@ -337,7 +451,7 @@ public partial class DockWindow : Window
 
         var stack = new StackPanel { Width = size };
         stack.Children.Add(grid);
-        if (_config.ShowLabels)
+        if (_config.ShowLabels && _config.Layout != "taskbar")
         {
             stack.Children.Add(new TextBlock
             {
@@ -374,6 +488,28 @@ public partial class DockWindow : Window
         presenter.SetValue(VerticalAlignmentProperty, VerticalAlignment.Bottom);
         border.AppendChild(presenter);
         return new ControlTemplate(typeof(Button)) { VisualTree = border };
+    }
+
+    private FrameworkElement BuildStartGlyph(double size)
+    {
+        var grid = new Grid { Margin = new Thickness(size * 0.23) };
+        for (var i = 0; i < 2; i++)
+        {
+            for (var j = 0; j < 2; j++)
+            {
+                grid.Children.Add(new Border
+                {
+                    Width = size * 0.2,
+                    Height = size * 0.2,
+                    CornerRadius = new CornerRadius(size * 0.045),
+                    Background = _palette.AccentBrush,
+                    HorizontalAlignment = i == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right,
+                    VerticalAlignment = j == 0 ? VerticalAlignment.Top : VerticalAlignment.Bottom,
+                    Opacity = 0.95
+                });
+            }
+        }
+        return grid;
     }
 
     private FrameworkElement BuildLaunchpadGlyph(double size)
@@ -530,30 +666,65 @@ public partial class DockWindow : Window
             return;
         }
         var work = NativeMethods.GetPrimaryWorkArea();
-        var width = ActualWidth > 0 ? ActualWidth : DesiredSize.Width;
-        var height = ActualHeight > 0 ? ActualHeight : DesiredSize.Height;
+        if (_appBar?.IsRegistered == true)
+        {
+            work = NativeMethods.GetScreenBounds(this);
+        }
+        var scale = NativeMethods.GetDpiScale(this);
+        if (scale <= 0)
+        {
+            scale = 1;
+        }
+        // GetPrimaryWorkArea reports physical pixels; WPF positions windows in DIPs.
+        var workLeft = work.Left / scale;
+        var workTop = work.Top / scale;
+        var workRight = work.Right / scale;
+        var workBottom = work.Bottom / scale;
+        var workWidth = work.Width / scale;
+        var workHeight = work.Height / scale;
+
+        var width = !double.IsNaN(Width) && Width > 0
+            ? Width
+            : ActualWidth > 0 ? ActualWidth : DesiredSize.Width;
+        var height = !double.IsNaN(Height) && Height > 0
+            ? Height
+            : ActualHeight > 0 ? ActualHeight : DesiredSize.Height;
         if (width <= 0 || height <= 0)
         {
             return;
         }
+
+        if (_config.Layout == "taskbar")
+        {
+            Height = TaskbarHeight();
+            height = TaskbarHeight();
+            if (Math.Abs(Width - workWidth) > 0.5)
+            {
+                Width = workWidth;
+            }
+            Left = workLeft;
+            Top = _config.Position == "top" ? workTop : workBottom - height;
+            return;
+        }
+
         var margin = _config.Margin;
         switch (_config.Position)
         {
             case "top":
-                Left = work.Left + (work.Width - width) / 2;
-                Top = work.Top + margin;
+                Left = workLeft + (workWidth - width) / 2;
+                Top = workTop + margin;
                 break;
             case "left":
-                Left = work.Left + margin;
-                Top = work.Top + (work.Height - height) / 2;
+                Left = workLeft + margin;
+                Top = workTop + (workHeight - height) / 2;
                 break;
             case "right":
-                Left = work.Right - width - margin;
-                Top = work.Top + (work.Height - height) / 2;
+                Left = workRight - width - margin;
+                Top = workTop + (workHeight - height) / 2;
                 break;
             default:
-                Left = work.Left + (work.Width - width) / 2;
-                Top = work.Bottom - height - margin;
+                Left = workLeft + (workWidth - width) / 2;
+                Top = workBottom - height - margin;
                 break;
         }
     }
@@ -573,7 +744,9 @@ public partial class DockWindow : Window
             return;
         }
         NativeMethods.GetCursorPos(out var point);
-        var work = NativeMethods.GetPrimaryWorkArea();
+        var work = _appBar?.IsRegistered == true
+            ? NativeMethods.GetScreenBounds(this)
+            : NativeMethods.GetPrimaryWorkArea();
         var near = _config.Position switch
         {
             "top" => point.Y <= work.Top + 2,
@@ -685,13 +858,19 @@ public partial class DockWindow : Window
 
     private static bool PinMatches(DockPin pin, string processName, string processPath)
     {
+        var processBase = Path.GetFileNameWithoutExtension(processPath);
+        var targetBase = Path.GetFileNameWithoutExtension(pin.Target);
+        if (!string.IsNullOrWhiteSpace(pin.Target) &&
+            !string.IsNullOrWhiteSpace(processPath) &&
+            string.Equals(pin.Target, processPath, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
         var candidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             pin.Name,
             pin.Id,
-            Path.GetFileNameWithoutExtension(pin.Target),
-            processName,
-            Path.GetFileNameWithoutExtension(processPath)
+            targetBase
         };
         var aliases = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
@@ -714,24 +893,20 @@ public partial class DockWindow : Window
         {
             candidates.UnionWith(values);
         }
+        if (aliases.TryGetValue(targetBase, out var targetAliases))
+        {
+            candidates.UnionWith(targetAliases);
+        }
         foreach (var candidate in candidates)
         {
             if (string.IsNullOrWhiteSpace(candidate))
             {
                 continue;
             }
-            foreach (var other in new[] { processName, Path.GetFileNameWithoutExtension(processPath) })
+            if (string.Equals(candidate, processName, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(candidate, processBase, StringComparison.OrdinalIgnoreCase))
             {
-                if (string.IsNullOrWhiteSpace(other))
-                {
-                    continue;
-                }
-                if (string.Equals(candidate, other, StringComparison.OrdinalIgnoreCase) ||
-                    candidate.Contains(other, StringComparison.OrdinalIgnoreCase) ||
-                    other.Contains(candidate, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
+                return true;
             }
         }
         return false;
@@ -747,10 +922,34 @@ public partial class DockWindow : Window
         {
             return target;
         }
+        var expanded = Environment.ExpandEnvironmentVariables(target);
+        if (File.Exists(expanded))
+        {
+            return expanded;
+        }
+        if (!Path.IsPathRooted(expanded))
+        {
+            foreach (var root in new[]
+                     {
+                         Environment.SystemDirectory,
+                         Environment.GetFolderPath(Environment.SpecialFolder.Windows)
+                     })
+            {
+                var candidate = Path.Combine(root, expanded);
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+            }
+        }
         var app = _catalog.FirstOrDefault(a =>
             string.Equals(a.LaunchTarget, target, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(a.DisplayName, target, StringComparison.OrdinalIgnoreCase));
-        return app?.IconSource;
+        if (app?.IconSource is not null)
+        {
+            return app.IconSource;
+        }
+        return null;
     }
 
     private static string FriendlyProcessName(string processName)

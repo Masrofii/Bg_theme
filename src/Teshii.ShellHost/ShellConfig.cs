@@ -5,8 +5,10 @@ namespace Teshii.ShellHost;
 
 public sealed class ShellConfig
 {
-    public int SchemaVersion { get; set; } = 1;
+    public int SchemaVersion { get; set; } = 2;
     public string Theme { get; set; } = "Obsidian";
+    public string ShellMode { get; set; } = "enhanced";
+    public bool HideNativeTaskbar { get; set; }
     public bool StayOnTop { get; set; } = true;
     public bool PauseOnFullscreen { get; set; } = true;
     public WidgetConfig NowPlaying { get; set; } = new();
@@ -14,6 +16,7 @@ public sealed class ShellConfig
     public DockConfig Dock { get; set; } = new();
     public TopBarConfig TopBar { get; set; } = new();
     public LaunchpadConfig Launchpad { get; set; } = new();
+    public StartConfig Start { get; set; } = new();
 
     [JsonIgnore]
     public string? LoadWarning { get; private set; }
@@ -78,18 +81,35 @@ public sealed class ShellConfig
 
     public void Normalize()
     {
-        SchemaVersion = Math.Max(1, SchemaVersion);
+        SchemaVersion = Math.Max(2, SchemaVersion);
         Theme = string.IsNullOrWhiteSpace(Theme) ? "Obsidian" : Theme.Trim();
+        ShellMode = NormalizeShellMode(ShellMode);
         NowPlaying ??= new WidgetConfig();
         Spectrum ??= new SpectrumConfig();
         Dock ??= new DockConfig();
         TopBar ??= new TopBarConfig();
         Launchpad ??= new LaunchpadConfig();
+        Start ??= new StartConfig();
         NowPlaying.Normalize(120, 60, 720, 260);
         Spectrum.Normalize(120, 60, 900, 340);
         Dock.Normalize();
         TopBar.Normalize();
         Launchpad.Normalize();
+        Start.Normalize();
+        if (ShellMode != "custom")
+        {
+            HideNativeTaskbar = false;
+        }
+    }
+
+    public static string NormalizeShellMode(string? mode)
+    {
+        return (mode ?? "").Trim().ToLowerInvariant() switch
+        {
+            "native" => "native",
+            "custom" or "custom-desktop" or "customdesktop" => "custom",
+            _ => "enhanced"
+        };
     }
 
     public void Save(string? path = null)
@@ -190,7 +210,9 @@ public sealed class DockPin
 public sealed class DockConfig
 {
     public bool Enabled { get; set; }
+    public string Layout { get; set; } = "dock";
     public string Position { get; set; } = "bottom";
+    public bool ShowClock { get; set; } = true;
     public double IconSize { get; set; } = 44;
     public double Gap { get; set; } = 10;
     public double Margin { get; set; } = 12;
@@ -207,8 +229,13 @@ public sealed class DockConfig
 
     public void Normalize()
     {
+        Layout = string.Equals(Layout, "taskbar", StringComparison.OrdinalIgnoreCase) ? "taskbar" : "dock";
         Position = (Position ?? "bottom").Trim().ToLowerInvariant();
         if (Position is not ("bottom" or "top" or "left" or "right"))
+        {
+            Position = "bottom";
+        }
+        if (Layout == "taskbar")
         {
             Position = "bottom";
         }
@@ -265,6 +292,64 @@ public sealed class LaunchpadConfig
         Layout = string.Equals(Layout, "list", StringComparison.OrdinalIgnoreCase) ? "list" : "grid";
         TileSize = Math.Clamp(TileSize <= 0 ? 92 : TileSize, 64, 160);
         Opacity = Math.Clamp(Opacity, 0.4, 1.0);
+    }
+}
+
+public sealed class StartPin
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Target { get; set; } = "";
+    public string Kind { get; set; } = "shortcut";
+    public string? IconPath { get; set; }
+}
+
+public sealed class StartConfig
+{
+    public bool Enabled { get; set; } = true;
+    public string Layout { get; set; } = "grid";
+    public bool ShowPins { get; set; } = true;
+    public bool ShowAllApps { get; set; } = true;
+    public bool ShowSearch { get; set; } = true;
+    public bool ShowClock { get; set; } = true;
+    public double Width { get; set; } = 760;
+    public double Height { get; set; } = 640;
+    public double IconSize { get; set; } = 42;
+    public double Opacity { get; set; } = 0.96;
+    public double Corner { get; set; } = 22;
+    public bool ShowLabels { get; set; } = true;
+    public string? Hotkey { get; set; } = "Ctrl+Alt+Shift+S";
+    public bool PinsSeeded { get; set; }
+    public List<StartPin> Pins { get; set; } = new();
+
+    public void Normalize()
+    {
+        Layout = (Layout ?? "grid").Trim().ToLowerInvariant() switch
+        {
+            "list" => "list",
+            "compact" => "compact",
+            _ => "grid"
+        };
+        Width = Math.Clamp(Width <= 0 ? 760 : Width, 420, 1400);
+        Height = Math.Clamp(Height <= 0 ? 640 : Height, 360, 1100);
+        IconSize = Math.Clamp(IconSize <= 0 ? 42 : IconSize, 24, 84);
+        Opacity = Math.Clamp(Opacity, 0.4, 1.0);
+        Corner = Math.Clamp(Corner, 0, 48);
+        // The original build shipped Ctrl+Alt+S, which is already owned by other
+        // Windows apps on real machines, so RegisterHotKey failed silently. Move
+        // only that exact legacy default to the non-conflicting default gesture.
+        if (string.Equals(Hotkey?.Trim(), "Ctrl+Alt+S", StringComparison.OrdinalIgnoreCase))
+        {
+            Hotkey = "Ctrl+Alt+Shift+S";
+        }
+        Pins ??= new List<StartPin>();
+        foreach (var pin in Pins)
+        {
+            pin.Id = string.IsNullOrWhiteSpace(pin.Id) ? pin.Target : pin.Id;
+            pin.Name = string.IsNullOrWhiteSpace(pin.Name) ? "Application" : pin.Name.Trim();
+            pin.Kind = string.IsNullOrWhiteSpace(pin.Kind) ? "shortcut" : pin.Kind.Trim();
+            pin.Target ??= "";
+        }
     }
 }
 

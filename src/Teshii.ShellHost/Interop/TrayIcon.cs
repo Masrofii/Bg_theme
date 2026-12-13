@@ -16,6 +16,7 @@ public sealed class TrayIcon : IDisposable
     public const int WmTrayIcon = 0x8001;
     public const int WmHotkey = 0x0312;
     public const int HotkeyLaunchpad = 0x7E51;
+    public const int HotkeyStart = 0x7E52;
 
     private const int NIM_ADD = 0x00000000;
     private const int NIM_MODIFY = 0x00000001;
@@ -72,12 +73,22 @@ public sealed class TrayIcon : IDisposable
     public event Action? LeftDoubleClick;
     public event Action? RightClick;
     public event Action? LaunchpadHotkey;
+    public event Action? StartHotkey;
 
     public IntPtr Handle => _source.Handle;
 
-    public bool RegisterLaunchpadHotkey(string? gesture)
+    /// <summary>
+    /// Registers both global gestures and returns whether each one was accepted by Windows.
+    /// A failed or absent gesture never unregisters the other.
+    /// </summary>
+    public (bool Launchpad, bool Start) RegisterHotkeys(string? launchpadGesture, string? startGesture)
     {
-        UnregisterHotkey();
+        UnregisterHotkeys();
+        return (RegisterHotkey(HotkeyLaunchpad, launchpadGesture), RegisterHotkey(HotkeyStart, startGesture));
+    }
+
+    private bool RegisterHotkey(int id, string? gesture)
+    {
         if (string.IsNullOrWhiteSpace(gesture))
         {
             return false;
@@ -87,18 +98,21 @@ public sealed class TrayIcon : IDisposable
         {
             return false;
         }
-        return RegisterHotKey(_source.Handle, HotkeyLaunchpad, modifiers, key);
+        return RegisterHotKey(_source.Handle, id, modifiers, key);
     }
 
-    public void UnregisterHotkey()
+    public void UnregisterHotkeys()
     {
-        try
+        foreach (var id in new[] { HotkeyLaunchpad, HotkeyStart })
         {
-            UnregisterHotKey(_source.Handle, HotkeyLaunchpad);
-        }
-        catch
-        {
-            // Registration may never have succeeded.
+            try
+            {
+                UnregisterHotKey(_source.Handle, id);
+            }
+            catch
+            {
+                // Registration may never have succeeded.
+            }
         }
     }
 
@@ -158,6 +172,11 @@ public sealed class TrayIcon : IDisposable
             LaunchpadHotkey?.Invoke();
             handled = true;
         }
+        else if (msg == WmHotkey && wParam.ToInt32() == HotkeyStart)
+        {
+            StartHotkey?.Invoke();
+            handled = true;
+        }
         return IntPtr.Zero;
     }
 
@@ -169,6 +188,9 @@ public sealed class TrayIcon : IDisposable
             Foreground = palette.TextBrush,
             BorderBrush = palette.BorderBrush
         };
+        var start = new MenuItem { Header = "Open Teshii Start" };
+        start.Click += (_, _) => command("start");
+        menu.Items.Add(start);
         var open = new MenuItem { Header = "Open Launchpad" };
         open.Click += (_, _) => command("launchpad");
         menu.Items.Add(open);
@@ -247,7 +269,7 @@ public sealed class TrayIcon : IDisposable
             return;
         }
         _disposed = true;
-        UnregisterHotkey();
+        UnregisterHotkeys();
         if (_visible)
         {
             Shell_NotifyIcon(NIM_DELETE, ref _data);

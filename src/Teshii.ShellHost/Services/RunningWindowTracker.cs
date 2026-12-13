@@ -38,6 +38,7 @@ public static class RunningWindowTracker
         "Teshii.Studio",
         "Teshii.App",
         "Teshii.Studio.Host",
+        "teshii-studio",
         "SearchHost",
         "StartMenuExperienceHost",
         "ShellExperienceHost",

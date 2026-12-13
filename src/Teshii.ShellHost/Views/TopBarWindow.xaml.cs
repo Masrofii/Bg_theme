@@ -27,6 +27,7 @@ public partial class TopBarWindow : Window
     private Popup? _calendarPopup;
     private bool _muted;
     private double _volume = -1;
+    private AppBarReservation? _appBar;
 
     public TopBarWindow(MediaSessionService media)
     {
@@ -49,6 +50,7 @@ public partial class TopBarWindow : Window
             _clockTimer.Stop();
             _statusTimer.Stop();
             _calendarPopup?.IsOpen = false;
+            _appBar?.Dispose();
         };
     }
 
@@ -61,6 +63,7 @@ public partial class TopBarWindow : Window
         Visibility = config.Enabled ? Visibility.Visible : Visibility.Collapsed;
         if (!config.Enabled)
         {
+            _appBar?.Release();
             return;
         }
         Show();
@@ -90,6 +93,18 @@ public partial class TopBarWindow : Window
         BatteryText.Visibility = config.ShowBattery ? Visibility.Visible : Visibility.Collapsed;
         Place();
         UpdateClock();
+        UpdateReservation();
+    }
+
+    private void UpdateReservation()
+    {
+        if (!_config.Enabled || !_config.ReserveSpace)
+        {
+            _appBar?.Release();
+            return;
+        }
+        _appBar ??= new AppBarReservation(this);
+        _appBar.Reserve("top", Math.Max(1, _config.Height));
     }
 
     private void Place()

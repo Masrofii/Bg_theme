@@ -71,7 +71,20 @@ export function TaskbarStudioPage() {
   const [color, setColor] = useState(isHex(taskbar.color ?? "") ? taskbar.color! : themeAccent);
   const [alpha, setAlpha] = useState(taskbar.alpha ?? 255);
   const [contexts, setContexts] = useState<Record<string, TaskbarContextState>>(() => fallbackContexts(taskbar));
-  const [dock, setDock] = useState({ position: "bottom", iconSize: 46, opacity: 0.78, magnify: true, enabled: shell.modules?.dock?.enabled ?? false });
+  const [dock, setDock] = useState({
+    layout: shell.dock?.layout ?? "dock",
+    position: shell.dock?.position ?? "bottom",
+    iconSize: shell.dock?.iconSize ?? 46,
+    opacity: shell.dock?.opacity ?? 0.78,
+    magnify: shell.dock?.magnify ?? true,
+    enabled: shell.dock?.enabled ?? shell.modules?.dock?.enabled ?? false,
+    showClock: shell.dock?.showClock ?? true,
+    showLabels: shell.dock?.showLabels ?? true,
+    reserveSpace: shell.dock?.reserveSpace ?? false,
+    autoHide: shell.dock?.autoHide ?? false,
+  });
+  const [mode, setMode] = useState<"native" | "enhanced" | "custom">(shell.shellMode ?? "enhanced");
+  const [hideNative, setHideNative] = useState(Boolean(shell.hideNativeTaskbar));
   const [applying, setApplying] = useState(false);
   const [restoring, setRestoring] = useState("");
   const [presetApplying, setPresetApplying] = useState("");
@@ -156,6 +169,50 @@ export function TaskbarStudioPage() {
     setModuleBusy("");
   };
 
+  const applyMode = async () => {
+    setModuleBusy("mode");
+    const result = await execute<{ shellMode: string; hideNativeTaskbar: boolean; nativeTaskbar?: { autoHide: boolean } }>(
+      "shell_mode",
+      { mode, hideNativeTaskbar: mode === "custom" ? hideNative : false },
+      { refresh: true },
+    );
+    if (result) {
+      toast(
+        `Shell mode: ${result.shellMode}`,
+        "success",
+        result.shellMode === "custom" && result.hideNativeTaskbar
+          ? `Native taskbar auto-hide requested; Windows reports ${result.nativeTaskbar?.autoHide ? "auto-hide on" : "auto-hide off"}.`
+          : "Windows taskbar state left as the user set it.",
+      );
+    }
+    setModuleBusy("");
+  };
+
+  const applyDock = async () => {
+    setModuleBusy("dock-surface");
+    await execute(
+      "shell_patch",
+      { patch: { dock: { ...dock } } },
+      { success: `Shell ${dock.layout === "taskbar" ? "taskbar" : "dock"} updated`, refresh: true },
+    );
+    setModuleBusy("");
+  };
+
+  const toggleWindowsAutoHide = async () => {
+    const enabled = !(shell.nativeTaskbar?.autoHide ?? false);
+    setModuleBusy("windows-autohide");
+    const result = await execute<{ nativeTaskbar?: { autoHide: boolean } }>(
+      "shell_taskbar_autohide",
+      { enabled },
+      { refresh: true },
+    );
+    if (result) {
+      const actual = result.nativeTaskbar?.autoHide ?? enabled;
+      toast(`Windows taskbar auto-hide ${actual ? "enabled" : "disabled"}`, actual === enabled ? "success" : "info", actual === enabled ? "Read back from the Shell AppBar state." : "Windows did not report the requested state.");
+    }
+    setModuleBusy("");
+  };
+
   const toggleHostAutostart = async (value: boolean) => {
     setHostBusy("autostart");
     await execute(
@@ -203,7 +260,7 @@ export function TaskbarStudioPage() {
           </>
         }
         title="Taskbar Studio"
-        description="Every surface, context and alpha value is written to TranslucentTB and read back. Native alignment is capability-gated; the custom dock works on Windows 10 and 11."
+        description="One ShellHost runtime: Native leaves Explorer untouched, Enhanced runs Teshii surfaces alongside the Windows taskbar, and Custom Desktop adds the real dock/taskbar, hosted Start and optional work-area reservation."
         actions={
           <>
             <Button icon="settings" onClick={() => execute("open_uri", { uri: taskbar.capabilities?.settingsUri ?? "ms-settings:taskbar" }, { success: "Opened Windows taskbar settings", refresh: false })}>
@@ -262,6 +319,76 @@ export function TaskbarStudioPage() {
           </Button>
         </div>
       )}
+
+      <Panel className="mt-4 overflow-hidden">
+        <PanelHeader
+          title="Shell mode"
+          hint="One coherent runtime state controls which Teshii surfaces run and whether the native taskbar may be auto-hidden."
+          icon="layers"
+          action={<Badge tone={shell.running ? "cyan" : "warning"}>{shell.running ? `live · ${shell.shellMode ?? "enhanced"}` : "host offline"}</Badge>}
+        />
+        <div className="grid gap-4 p-3 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="space-y-3">
+            <Segmented
+              label="Shell mode"
+              value={mode}
+              disabled={!shell.available || moduleBusy !== ""}
+              onChange={setMode}
+              options={[
+                { value: "native", label: "Native", icon: "desktop_windows" },
+                { value: "enhanced", label: "Enhanced", icon: "layers" },
+                { value: "custom", label: "Custom desktop", icon: "dock" },
+              ]}
+            />
+            <p className="text-[11px] leading-5 text-on-surface-variant/75">
+              {mode === "native"
+                ? "Native Explorer only. Teshii dock, menu bar, media widgets, Launchpad and hosted Start are hidden; Windows taskbar and Start stay untouched."
+                : mode === "enhanced"
+                  ? "Teshii dock or taskbar, menu bar and hosted Start run alongside the native Windows taskbar. No native UI is hidden."
+                  : "Full Teshii desktop. Native taskbar auto-hide is allowed through the supported Shell AppBar API and your previous preference is restored when you leave this mode."}
+            </p>
+            <ToggleRow
+              title="Auto-hide the native Windows taskbar"
+              description="Only available in Custom Desktop. Restores your captured prior setting when disabled, on mode change, and on host shutdown."
+              checked={hideNative}
+              disabled={mode !== "custom" || !shell.available || moduleBusy !== ""}
+              onChange={setHideNative}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="primary" icon="check" disabled={!shell.available || moduleBusy !== ""} loading={moduleBusy === "mode"} onClick={applyMode}>
+                Apply shell mode
+              </Button>
+              <Button size="sm" icon="refresh" disabled={!shell.available || moduleBusy !== ""} onClick={() => execute("shell_status", {}, { success: "Shell status refreshed", refresh: true })}>
+                Read live state
+              </Button>
+            </div>
+          </div>
+          <div className="space-y-2 rounded-md border border-outline-variant/45 bg-surface-lowest/30 p-3 text-[11px]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-outline">Native taskbar</span>
+              <Badge tone={shell.nativeTaskbar?.taskbarFound ? "success" : "warning"} dot>{shell.nativeTaskbar?.taskbarFound ? "present" : "not found"}</Badge>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-outline">Native auto-hide</span>
+              <span className={shell.nativeTaskbar?.autoHide ? "text-success" : "text-on-surface-variant"}>{shell.nativeTaskbar?.autoHide ? "enabled" : "disabled"}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-outline">AppBar state</span>
+              <span className="font-mono text-on-surface-variant">{shell.nativeTaskbar?.state ?? "unknown"}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-outline">Host</span>
+              <span className={shell.running ? "text-success" : "text-warning"}>{shell.running ? `pid ${shell.pid ?? "?"}` : "stopped"}</span>
+            </div>
+            <Button size="sm" variant="outline" icon="visibility_off" className="mt-1 w-full" disabled={mode !== "custom" || !shell.available || moduleBusy !== ""} loading={moduleBusy === "windows-autohide"} onClick={toggleWindowsAutoHide}>
+              {shell.nativeTaskbar?.autoHide ? "Disable" : "Enable"} Windows auto-hide now
+            </Button>
+            <p className="text-[10px] leading-4 text-on-surface-variant/55">
+              The host never patches Explorer, Winlogon or security settings. Toggling here writes the same user taskbar state Windows exposes in Settings.
+            </p>
+          </div>
+        </div>
+      </Panel>
 
       {result && (
         <div
@@ -501,58 +628,117 @@ export function TaskbarStudioPage() {
 
           <Panel>
             <PanelHeader
-              title="Custom dock"
-              hint="The ShellHost dock is the real centered taskbar alternative on Windows 10 and 11."
+              title="Shell surface"
+              hint="The existing ShellHost dock window switches between a floating dock and a full-width taskbar; reservation uses the Windows AppBar API."
               icon="dock"
               action={<StatusDot tone={shell.running ? "success" : shell.available ? "warning" : "danger"} pulse={shell.running} />}
             />
-            <div className="grid gap-4 p-3 sm:grid-cols-2">
-              <label className="space-y-1.5">
-                <span className="text-label-lg text-on-surface">Position</span>
-                <Segmented
-                  label="Dock position"
-                  value={dock.position as "bottom" | "top" | "left" | "right"}
-                  onChange={(value) => setDock((current) => ({ ...current, position: value }))}
-                  options={[
-                    { value: "bottom", label: "Bottom" },
-                    { value: "top", label: "Top" },
-                    { value: "left", label: "Left" },
-                    { value: "right", label: "Right" },
-                  ]}
+            <div className="space-y-3 p-3">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <span className="text-label-lg text-on-surface">Layout</span>
+                  <Segmented
+                    label="Shell surface layout"
+                    value={dock.layout as "dock" | "taskbar"}
+                    disabled={!shell.available || moduleBusy !== ""}
+                    onChange={(value) => setDock((current) => ({ ...current, layout: value }))}
+                    options={[
+                      { value: "dock", label: "Floating dock", icon: "dock" },
+                      { value: "taskbar", label: "Full-width taskbar", icon: "view_agenda" },
+                    ]}
+                  />
+                  <p className="text-[10px] text-outline">Taskbar mode spans the selected edge; dock mode floats and can be placed on any edge.</p>
+                </div>
+                <div className="space-y-1.5">
+                  <span className="text-label-lg text-on-surface">Position</span>
+                  <Segmented
+                    label="Dock position"
+                    value={dock.position as "bottom" | "top" | "left" | "right"}
+                    disabled={!shell.available || moduleBusy !== "" || dock.layout === "taskbar"}
+                    onChange={(value) => setDock((current) => ({ ...current, position: value }))}
+                    options={[
+                      { value: "bottom", label: "Bottom" },
+                      { value: "top", label: "Top" },
+                      { value: "left", label: "Left" },
+                      { value: "right", label: "Right" },
+                    ]}
+                  />
+                  <p className="text-[10px] text-outline">Taskbar mode is always bottom, matching the Windows taskbar edge.</p>
+                </div>
+                <Slider
+                  label="Icon size"
+                  value={dock.iconSize}
+                  min={22}
+                  max={96}
+                  step={2}
+                  disabled={!shell.available || moduleBusy !== ""}
+                  onChange={(value) => setDock((current) => ({ ...current, iconSize: value }))}
+                  format={(value) => `${value}px`}
                 />
-              </label>
-              <Slider
-                label="Icon size"
-                value={dock.iconSize}
-                min={28}
-                max={72}
-                step={2}
-                onChange={(value) => setDock((current) => ({ ...current, iconSize: value }))}
-                format={(value) => `${value}px`}
-              />
-              <Slider
-                label="Dock opacity"
-                value={Math.round(dock.opacity * 100)}
-                min={20}
-                max={100}
-                onChange={(value) => setDock((current) => ({ ...current, opacity: value / 100 }))}
-                format={(value) => `${value}%`}
-              />
-              <div className="space-y-1.5">
-                <ToggleRow title="Dock enabled" checked={dock.enabled} onChange={(value) => setDock((current) => ({ ...current, enabled: value }))} />
-                <ToggleRow title="Magnification" checked={dock.magnify} onChange={(value) => setDock((current) => ({ ...current, magnify: value }))} />
+                <Slider
+                  label="Surface opacity"
+                  value={Math.round(dock.opacity * 100)}
+                  min={15}
+                  max={100}
+                  disabled={!shell.available || moduleBusy !== ""}
+                  onChange={(value) => setDock((current) => ({ ...current, opacity: value / 100 }))}
+                  format={(value) => `${value}%`}
+                />
+              </div>
+              <div className="grid gap-x-4 sm:grid-cols-2">
+                <ToggleRow title="Surface enabled" checked={dock.enabled} disabled={!shell.available || moduleBusy !== ""} onChange={(value) => setDock((current) => ({ ...current, enabled: value }))} />
+                <ToggleRow
+                  title="Reserve work area"
+                  description="Registers the strip as a real AppBar; maximized windows stop above it and the full area returns when disabled."
+                  checked={dock.reserveSpace}
+                  disabled={!shell.available || moduleBusy !== ""}
+                  onChange={(value) => setDock((current) => ({ ...current, reserveSpace: value }))}
+                />
+                <ToggleRow title="Magnification" checked={dock.magnify} disabled={!shell.available || moduleBusy !== ""} onChange={(value) => setDock((current) => ({ ...current, magnify: value }))} />
+                <ToggleRow title="Show labels" checked={dock.showLabels} disabled={!shell.available || moduleBusy !== ""} onChange={(value) => setDock((current) => ({ ...current, showLabels: value }))} />
+                <ToggleRow title="Show clock" checked={dock.showClock} disabled={!shell.available || moduleBusy !== ""} onChange={(value) => setDock((current) => ({ ...current, showClock: value }))} />
+                <ToggleRow
+                  title="Auto-hide this surface"
+                  description="Teshii dock/taskbar reveal behavior; independent from the native Windows taskbar setting above."
+                  checked={dock.autoHide}
+                  disabled={!shell.available || moduleBusy !== ""}
+                  onChange={(value) => setDock((current) => ({ ...current, autoHide: value }))}
+                />
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant/40 px-3 py-2.5">
               <p className="text-[10px] leading-4 text-on-surface-variant/60">
-                {shell.available ? shell.detail : "ShellHost is not built or installed. Build src\\Teshii.ShellHost or reinstall Studio."}
+                {shell.running
+                  ? `Live: ${shell.dock?.layout ?? "dock"} · ${shell.dock?.enabled ? "enabled" : "disabled"} · ${shell.modules?.dock?.visible ? "visible" : "hidden"} · ${shell.dock?.pinCount ?? 0} pins`
+                  : shell.available ? "ShellHost is stopped; applying starts it." : "ShellHost is not built or installed."}
               </p>
               <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  icon="undo"
+                  disabled={!shell.dock || moduleBusy !== ""}
+                  onClick={() =>
+                    setDock({
+                      layout: shell.dock?.layout ?? "dock",
+                      position: shell.dock?.position ?? "bottom",
+                      iconSize: shell.dock?.iconSize ?? 46,
+                      opacity: shell.dock?.opacity ?? 0.78,
+                      magnify: shell.dock?.magnify ?? true,
+                      enabled: shell.dock?.enabled ?? false,
+                      showClock: shell.dock?.showClock ?? true,
+                      showLabels: shell.dock?.showLabels ?? true,
+                      reserveSpace: shell.dock?.reserveSpace ?? false,
+                      autoHide: shell.dock?.autoHide ?? false,
+                    })
+                  }
+                >
+                  Revert
+                </Button>
                 <Button size="sm" icon="open_in_new" disabled={!shell.available} onClick={() => execute("shell_launchpad", {}, { success: "Launchpad toggled" })}>
                   Launchpad
                 </Button>
-                <Button size="sm" variant="primary" icon="check" disabled={!canEdit || applying} loading={applying} onClick={apply}>
-                  Apply dock
+                <Button size="sm" variant="primary" icon="check" disabled={!shell.available || moduleBusy !== ""} loading={moduleBusy === "dock-surface"} onClick={applyDock}>
+                  Apply surface
                 </Button>
               </div>
             </div>
@@ -655,8 +841,20 @@ export function TaskbarStudioPage() {
                 <span className="text-on-surface-variant">{shell.theme}</span>
               </div>
               <div className="mt-1 flex items-center justify-between text-[10.5px]">
-                <span className="text-outline">Dock</span>
-                <span className="text-on-surface-variant">{shell.modules?.dock?.visible ? "visible" : shell.modules?.dock?.enabled ? "enabled" : "disabled"}</span>
+                <span className="text-outline">Mode</span>
+                <span className="text-on-surface-variant">{shell.shellMode ?? "enhanced"}</span>
+              </div>
+              <div className="mt-1 flex items-center justify-between text-[10.5px]">
+                <span className="text-outline">Surface</span>
+                <span className="text-on-surface-variant">{shell.dock?.layout ?? "dock"} · {shell.modules?.dock?.visible ? "visible" : shell.modules?.dock?.enabled ? "enabled" : "disabled"}</span>
+              </div>
+              <div className="mt-1 flex items-center justify-between text-[10.5px]">
+                <span className="text-outline">Reserved</span>
+                <span className={shell.dock?.reserveSpace ? "text-success" : "text-on-surface-variant"}>{shell.dock?.reserveSpace ? "AppBar claimed" : "overlay only"}</span>
+              </div>
+              <div className="mt-1 flex items-center justify-between text-[10.5px]">
+                <span className="text-outline">Native auto-hide</span>
+                <span className={shell.nativeTaskbar?.autoHide ? "text-success" : "text-on-surface-variant"}>{shell.nativeTaskbar?.autoHide ? "on" : "off"}</span>
               </div>
             </div>
           </Panel>

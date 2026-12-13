@@ -1,0 +1,23 @@
+﻿{
+    "startedAt":  "2026-12-13T19:29:09.5446340+03:00",
+    "registration":  {
+                         "launchpad":  true,
+                         "start":  true,
+                         "launchpadGesture":  "Ctrl+Alt+Space",
+                         "startGesture":  "Ctrl+Alt+Shift+S",
+                         "messageWindow":  29558518
+                     },
+    "posted":  true,
+    "startHotkeyShow":  {
+                            "visible":  true,
+                            "capture":  "window=54465040 rect=580,344 760x640\r\nprintWindow=True\r\nsaved=C:\\Users\\Administrator\\Documents\\Teshii\\artifacts\\evidence\\2da835e\\start-hotkey.png bytes=77228"
+                        },
+    "startHotkeyHide":  {
+                            "visible":  false
+                        },
+    "launchpadHotkey":  {
+                            "shown":  true,
+                            "hidden":  false
+                        },
+    "finishedAt":  "2026-12-13T19:29:15.5259576+03:00"
+}

@@ -5,6 +5,27 @@ Scope: controls added or materially changed in the task-final pass. Legacy wallp
 
 Every Studio action returns the same `{ok, data, error, detail, warnings}` envelope in dev and packaged mode. “Verified” means the effect was read back from Windows, ShellHost IPC, or a real render/capture; it is not inferred from a button state.
 
+## 0. Shell completion pass (2026-12-13)
+
+Those rows are the authoritative status for the `task-shell-completion.txt` P1 work.
+
+| Control | Action / path | Real effect | Verified |
+|---|---|---|---|
+| Shell mode `native` / `enhanced` / `custom` | `shell_mode` → ShellHost `shell.mode` | Normalizes the mode, enforces `hideNativeTaskbar=false` outside custom, applies all window visibility. | Native made all six visibility flags false and returned a real error for `start.show`; enhanced restored dock/menu bar/widgets; custom accepted hide-native. `p1-shell-runtime.json`. |
+| Native taskbar auto-hide | `shell_taskbar_autohide` → `taskbar.autohide` | Calls `SHAppBarMessage(ABM_SETSTATE)` and waits for `ABM_GETSTATE` readback. | Requested on/off read back as `state=1/0`; leaving custom restored the user's captured prior value (`preserved=true`). |
+| Dock ↔ taskbar layout | `shell_patch` → `config.patch` (`dock.layout`) | The existing ShellHost dock window switches between floating dock and bottom full-width taskbar; pins, running apps and clock survive. | Taskbar capture 1920×70 with real icons; dock capture 1313×96. `taskbar-with-topbar.png`, `dock-icons.png`. |
+| Dock position / icon size / opacity / labels / clock / auto-hide | `shell_patch` (`dock.*`) | Recursive JSON merge, live reapplied window, saved config. | Values read back from `config.get`; taskbar-mode icon/label change visible in the capture. |
+| Reserve dock work area | `shell_patch` (`dock.reserveSpace`) | Registers the taskbar strip as a real AppBar and reserves the monitor edge. | Work area height 1080 → 1010; maximized Notepad 1096 → 1026; release returned both to 1080/1096. `p1-multibar.json`. |
+| Reserve menu-bar work area | `shell_patch` (`topBar.reserveSpace`) | Same AppBar service for the top edge. | Work area top 0 → 32, height 1080 → 1048; with dock also reserved, work height 978 and maximized height 994. Release returned 0/1080. |
+| AppBar after Explorer restart | none (OS teardown) | AppBar reservations and host windows survive shell restart. | Same host pid 41544 and unchanged 998 px reserved height before/after; restored afterwards. `p1-explorer-restart.json`. |
+| Open / close Teshii Start | `shell_start`, `shell_start_hide` → `start.show/hide` | Shows/hides the hosted WPF Start; `start.show` is gated in native mode. | `visible=true` then `false`; installed host served both; native mode returned the explicit gating error. |
+| Start layout / width / height / icon size / opacity | `shell_patch` (`start.*`) | Live WPF re-layout of the hosted window. | `list` read back and rendered; `compact` rendered; restored `grid`. `start-list-fixed.png`, `start-compact.png`. |
+| Start pins (add, remove, reorder) | `start_pin`, `start_unpin`, `shell_patch` (`start.pins`) | Mutates the real pin list in `shell-host.json` and the live window; reorder is saved explicitly. | 4 → 3 → 4 pins with Notepad round-trip; original order restored. |
+| Installed-app search and pin | `start_catalog` → `catalog.search`; `start_pin` | Queries the real `WindowsAppCatalog` and pins the selected launch target. | Query `note` returned 6 real apps (Notepad, OneNote, OneNote for Windows 10, Sticky Notes, …), Notepad first. |
+| Start global hotkey | `shell_patch` (`start.hotkey`) + `RegisterHotKey` | Registers a second global gesture alongside Launchpad; status reports each registration. | `Ctrl+Alt+Shift+S` registered `true`; `WM_HOTKEY` toggled Start open/closed and Launchpad open/closed. `p1-hotkeys.json`. |
+| Start tray menu entry | `TrayIcon.BuildMenu` → `OnWindowCommand("start")` | Adds “Open Teshii Start” to the real notification-area menu. | Code path present; not separately clicked in this pass. |
+
+
 ## 1. Taskbar Studio
 
 | Control | Action / path | Real effect | Verified |

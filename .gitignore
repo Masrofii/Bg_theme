@@ -29,6 +29,11 @@
 # downloaded wallpaper cache (large, regenerable)
 /Wallpapers/
 
+# local evidence and build scratch (screenshots/JSON are kept, publish output is not)
+/artifacts/shell-publish/
+/artifacts/studio-build.log
+/shell-host.pre-start-integration.json
+
 # .NET build output and local IDE state
 bin/
 obj/

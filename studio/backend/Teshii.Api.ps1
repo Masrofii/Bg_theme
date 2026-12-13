@@ -67,6 +67,7 @@ try {
         'start_pins_save' { $data = Invoke-StartPinsSave $script:Payload }
         'start_set' { $data = Invoke-StartPreferences $script:Payload }
         'start_show' { $data = Invoke-StartShow }
+        'start_hide' { $data = Invoke-ShellStartHide }
         'start_accent_apply' { $data = Invoke-StartAccent ([string](Get-Arg 'name' '')) }
         'widgets_apply' { $data = Invoke-WidgetSettingsApply $script:Payload }
         'widgets_toggle' { $data = Set-WidgetEnabledValue ([string](Get-Arg 'id' '')) ([bool](Get-Arg 'enabled' $false)) }
@@ -76,6 +77,15 @@ try {
         'shell_set_widgets' { $data = Invoke-ShellWidgetsSet $script:Payload }
         'shell_theme' { $data = Invoke-ShellTheme ([string](Get-Arg 'theme' '')) }
         'shell_preset' { $data = Invoke-ShellPreset ([string](Get-Arg 'id' '')) }
+        'shell_patch' { $data = Invoke-ShellPatch $script:Payload }
+        'shell_mode' { $data = Invoke-ShellModeApply $script:Payload }
+        'shell_start' { $data = Invoke-ShellStartShow }
+        'shell_start_hide' { $data = Invoke-ShellStartHide }
+        'start_pin' { $data = Invoke-ShellStartPin $script:Payload }
+        'start_unpin' { $data = Invoke-ShellStartUnpin $script:Payload }
+        'start_launch' { $data = Invoke-ShellStartLaunch $script:Payload }
+        'start_catalog' { $data = Invoke-ShellCatalogSearch $script:Payload }
+        'shell_taskbar_autohide' { $data = Invoke-ShellTaskbarAutoHide $script:Payload }
         'shell_launchpad' { $data = Invoke-ShellHostAction 'launchpad.toggle' ([ordered]@{}) 15000 }
         'shell_open' { $data = Invoke-ShellHostAction 'open' ([ordered]@{ target = [string](Get-Arg 'target' 'studio') }) 15000 }
         'shell_config' { $data = Invoke-ShellHostAction 'config.get' ([ordered]@{}) 10000 }
