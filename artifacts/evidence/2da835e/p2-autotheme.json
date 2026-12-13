@@ -1,0 +1,89 @@
+﻿{
+    "startedAt":  "2026-12-13T21:04:11.5841101+03:00",
+    "api":  "C:\\Users\\Administrator\\AppData\\Local\\Teshii Studio\\resources\\backend\\Teshii.Api.ps1",
+    "before":  {
+                   "studioTheme":  "Wallpaper",
+                   "autoTheme":  true,
+                   "activeId":  "sample-alpine-dusk",
+                   "shell":  {
+                                 "theme":  "liquid-glass",
+                                 "palette":  {
+                                                 "surface":  "#BC0B1115",
+                                                 "surfaceStrong":  "#BC1D2327",
+                                                 "text":  "#F6F5F7FA",
+                                                 "muted":  "#73BEC6CE",
+                                                 "accent":  "#FF378AC8",
+                                                 "accent2":  "#FFC7D5E0",
+                                                 "border":  "#82378AC8",
+                                                 "shadow":  "#8C000000",
+                                                 "isLight":  false
+                                             }
+                             },
+                   "photo":  {
+                                 "registry":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg"
+                             }
+               },
+    "autoThemeOff":  {
+                         "ok":  true,
+                         "updated":  [
+                                         "autoTheme"
+                                     ],
+                         "autoTheme":  false
+                     },
+    "applyWithAutoThemeOff":  {
+                                  "ok":  true,
+                                  "error":  null,
+                                  "verified":  true,
+                                  "theme":  null,
+                                  "palette":  null,
+                                  "activeId":  "sample-cyber-tokyo",
+                                  "studioTheme":  "Wallpaper",
+                                  "shell":  {
+                                                "theme":  "liquid-glass",
+                                                "palette":  {
+                                                                "surface":  "#BC0B1115",
+                                                                "surfaceStrong":  "#BC1D2327",
+                                                                "text":  "#F6F5F7FA",
+                                                                "muted":  "#73BEC6CE",
+                                                                "accent":  "#FF378AC8",
+                                                                "accent2":  "#FFC7D5E0",
+                                                                "border":  "#82378AC8",
+                                                                "shadow":  "#8C000000",
+                                                                "isLight":  false
+                                                            }
+                                            },
+                                  "photo":  {
+                                                "registry":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\cyber-tokyo.jpg"
+                                            }
+                              },
+    "shellPaletteUnchanged":  true,
+    "studioThemeUnchanged":  true,
+    "restore":  {
+                    "ok":  true,
+                    "error":  null,
+                    "verified":  true,
+                    "theme":  null,
+                    "autoThemeRestored":  true,
+                    "activeId":  "sample-alpine-dusk",
+                    "studioTheme":  "Wallpaper",
+                    "shell":  {
+                                  "theme":  "liquid-glass",
+                                  "palette":  {
+                                                  "surface":  "#BC0B1115",
+                                                  "surfaceStrong":  "#BC1D2327",
+                                                  "text":  "#F6F5F7FA",
+                                                  "muted":  "#73BEC6CE",
+                                                  "accent":  "#FF378AC8",
+                                                  "accent2":  "#FFC7D5E0",
+                                                  "border":  "#82378AC8",
+                                                  "shadow":  "#8C000000",
+                                                  "isLight":  false
+                                              }
+                              },
+                    "photo":  {
+                                  "registry":  "C:\\Users\\Administrator\\Documents\\Teshii\\Wallpapers\\Photos\\alpine-dusk.jpg"
+                              }
+                },
+    "finalPaletteMatches":  true,
+    "finishedAt":  "2026-12-13T21:04:40.4656181+03:00"
+}
