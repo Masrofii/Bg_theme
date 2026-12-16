@@ -343,28 +343,23 @@ function Invoke-ThemeApply {
 
     # The dock, hosted Start, menu bar, Now Playing and spectrum read their
     # palette from ShellHost. Push the same Studio palette there so applying a
-    # theme changes the shell overlays too, instead of only Rainmeter.
+    # theme changes the shell overlays too, instead of only Rainmeter. If the
+    # host is stopped (reboot, manual kill) the action below starts it first,
+    # so a theme apply always reaches the live shell when one is installed.
+    $shellWasRunning = Test-ShellHostRunning
     try {
-        if (Test-ShellHostRunning) {
-            $shellPalette = Get-ShellPaletteForStudioTheme $Name $theme
-            [void](Invoke-ShellHostAction 'config.patch' ([ordered]@{
-                patch = [ordered]@{
-                    theme = $shellPalette.theme
-                    palette = $shellPalette.palette
-                }
-            }) 20000)
-            $applied.shell = [ordered]@{
+        $shellPalette = Get-ShellPaletteForStudioTheme $Name $theme
+        [void](Invoke-ShellHostAction 'config.patch' ([ordered]@{
+            patch = [ordered]@{
                 theme = $shellPalette.theme
                 palette = $shellPalette.palette
-                live = $true
             }
-        } else {
-            $applied.shell = [ordered]@{
-                theme = $null
-                palette = $null
-                live = $false
-                reason = 'Teshii ShellHost is not running'
-            }
+        }) 20000)
+        $applied.shell = [ordered]@{
+            theme = $shellPalette.theme
+            palette = $shellPalette.palette
+            live = $true
+            started = (-not $shellWasRunning)
         }
     } catch {
         Add-Warning "The shell palette could not be updated: $($_.Exception.Message)"
@@ -372,6 +367,7 @@ function Invoke-ThemeApply {
             theme = $null
             palette = $null
             live = $false
+            started = $false
             error = $_.Exception.Message
         }
     }

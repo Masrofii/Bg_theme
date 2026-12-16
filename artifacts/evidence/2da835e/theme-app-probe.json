@@ -1,0 +1,96 @@
+﻿{
+    "startedAt":  "2026-12-16T00:25:26.6464403+03:00",
+    "origTheme":  "Wallpaper",
+    "themes":  [
+                   {
+                       "name":  "Crimson",
+                       "builtIn":  true
+                   },
+                   {
+                       "name":  "Frost",
+                       "builtIn":  true
+                   },
+                   {
+                       "name":  "Violet",
+                       "builtIn":  true
+                   },
+                   {
+                       "name":  "Ember",
+                       "builtIn":  true
+                   },
+                   {
+                       "name":  "Mono",
+                       "builtIn":  true
+                   },
+                   {
+                       "name":  "Paper",
+                       "builtIn":  true
+                   },
+                   {
+                       "name":  "Wallpaper",
+                       "builtIn":  true
+                   },
+                   {
+                       "name":  "Custom",
+                       "builtIn":  false
+                   }
+               ],
+    "apply_Crimson":  {
+                          "ok":  true,
+                          "theme":  "Crimson",
+                          "accent":  "#E61C1C",
+                          "shell":  {
+                                        "theme":  null,
+                                        "palette":  null,
+                                        "live":  false,
+                                        "reason":  "Teshii ShellHost is not running"
+                                    },
+                          "warnings":  [
+                                           null
+                                       ]
+                      },
+    "apply_Obsidian":  {
+                           "ok":  false,
+                           "theme":  null,
+                           "accent":  null,
+                           "shell":  null,
+                           "warnings":  [
+                                            null
+                                        ]
+                       },
+    "apply_Wallpaper":  {
+                            "ok":  true,
+                            "theme":  "Wallpaper",
+                            "accent":  "#378AC8",
+                            "shell":  {
+                                          "theme":  null,
+                                          "palette":  null,
+                                          "live":  false,
+                                          "reason":  "Teshii ShellHost is not running"
+                                      },
+                            "warnings":  [
+                                             null
+                                         ]
+                        },
+    "extract":  {
+                    "ok":  true,
+                    "accent":  "55,138,200",
+                    "gold":  "199,213,224",
+                    "panel":  "11,17,21",
+                    "hex":  "#378AC8"
+                },
+    "applyCustom":  {
+                        "ok":  true,
+                        "theme":  "Custom",
+                        "accent":  "#FA5A3C",
+                        "warnings":  [
+                                         null
+                                     ]
+                    },
+    "restore":  {
+                    "ok":  true,
+                    "theme":  "Wallpaper",
+                    "error":  null
+                },
+    "finishedAt":  "2026-12-16T00:25:53.1048253+03:00"
+}

@@ -64,6 +64,13 @@ Each entry is based on the checked-out code, not on an old report. "Before" refe
 **Fix:** add `NSIS_HOOK_POSTUNINSTALL` that sweeps the app-owned `$INSTDIR\resources` tree and removes `$INSTDIR`; the existing pre-install/pre-uninstall hook still stops ShellHost before file operations.  
 **Regression:** with Studio and ShellHost running, silent uninstall (`exit=0`) removed the whole directory by the first one-second sample and kept it absent through 30 s; the uninstall key and Start shortcut were gone and both processes were stopped. Reinstall (`exit=0`) restored the app, IPC pipe and runtime. `p4-uninstall-leftovers.json`, `p4-installer-repair-uninstall.json`.
 
+### BUG-031 — After a reboot the theme app looked dead: ShellHost had no autostart and theme apply never woke a stopped host
+
+**Severity:** P1 (theme feature appears broken on every fresh boot)  
+**Evidence:** after a reboot, no `Teshii.ShellHost` process, no Startup shortcut and no Run-key entry, so every `theme_apply` returned `ok=true` with `shell: { live: false, reason: "Teshii ShellHost is not running" }` (`theme-app-probe.json`); the user's theme app never reached the live shell after boot. Second latent bug: `ThemeStudioPage.tsx` initialized its selection with `settings.theme || "Obsidian"` — "Obsidian" is a Studio appearance, not a registered theme (registry: Crimson, Frost, Violet, Ember, Mono, Paper, Wallpaper, Custom), so any empty or stale `settings.theme` made Apply fail with "Unknown theme 'Obsidian'".  
+**Fix:** enable the existing `shell_autostart` action (Startup-folder shortcut to the installed host exe) so the host survives reboots; make `Invoke-ThemeApply` in `20-Wallpapers.ps1` call `Invoke-ShellHostAction 'config.patch'` with its `StartIfNeeded` behaviour instead of gating on `Test-ShellHostRunning`, so a theme apply now starts a stopped host itself and reports `shell.started=true`; and initialize the page to a valid registered theme (the saved `settings.theme` when it exists in the registry, else the first preset).  
+**Regression:** host up, `theme_apply Crimson` returned `ok=true`, `shell.live=true`, `shell.started=false`, live accent `#E61C1C` and shell theme `crimson`; after `shell_stop`, `theme_apply Wallpaper` (the user's original theme) returned `ok=true`, `shell.live=true`, `shell.started=true` with accent `#378AC8` and the host process came back on its own. `theme-app-fixed.json`; live desktop capture `theme-app-shell-after.png` shows the host overlays composited on the real desktop. Frontend `tsc --noEmit` exit 0. The Startup shortcut `Teshii ShellHost.lnk` is in place for the next boot.
+
 
 ### BUG-018 — TranslucentTB JSON replacement could corrupt the next digit
 

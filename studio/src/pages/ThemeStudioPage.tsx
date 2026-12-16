@@ -23,7 +23,11 @@ export function ThemeStudioPage() {
   const toast = useStudio((state) => state.toast);
   const { themes, settings, wallpapers, widgets, crosshair, shell } = data;
   const activeWallpaper = wallpapers.find((item) => item.applied) ?? wallpapers[0] ?? null;
-  const [selected, setSelected] = useState(settings.theme || "Obsidian");
+  const [selected, setSelected] = useState(() =>
+    settings.theme && themes.some((theme) => theme.name === settings.theme)
+      ? settings.theme
+      : themes[0]?.name ?? "Crimson",
+  );
   const [previewLayers, setPreviewLayers] = useState({ taskbar: true, widgets: true, crosshair: false });
   const [applying, setApplying] = useState(false);
   const [extracting, setExtracting] = useState(false);

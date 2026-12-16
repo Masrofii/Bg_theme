@@ -1,0 +1,64 @@
+﻿{
+    "startedAt":  "2026-12-16T00:28:02.6956322+03:00",
+    "origTheme":  "Wallpaper",
+    "hostRunningApply":  {
+                             "ok":  true,
+                             "accent":  "#E61C1C",
+                             "shellLive":  true,
+                             "shellStarted":  false,
+                             "shellTheme":  "crimson",
+                             "hostPid":  28084,
+                             "status":  {
+                                            "running":  true,
+                                            "pid":  28084,
+                                            "theme":  "crimson",
+                                            "accent":  "#FFE61C1C"
+                                        }
+                         },
+    "hostStopped":  {
+                        "stopped":  true,
+                        "alreadyStopped":  null,
+                        "pid":  {
+
+                                }
+                    },
+    "hostStoppedApply":  {
+                             "ok":  true,
+                             "theme":  "Wallpaper",
+                             "accent":  "#378AC8",
+                             "shellLive":  true,
+                             "shellStarted":  true,
+                             "hostPid":  37944,
+                             "status":  {
+                                            "running":  true,
+                                            "pid":  37944,
+                                            "theme":  "liquid-glass",
+                                            "accent":  "#FF378AC8"
+                                        }
+                         },
+    "final":  {
+                  "settings":  {
+                                   "theme":  "Wallpaper",
+                                   "appearance":  "obsidian",
+                                   "autoTheme":  true,
+                                   "autoCursor":  true,
+                                   "autoCrosshair":  true,
+                                   "startAccent":  true,
+                                   "cursor":  "Wallpaper",
+                                   "cursorShape":  "Classic",
+                                   "customPalette":  {
+                                                         "red":  "250,90,60,255",
+                                                         "gold":  "232,191,196,255",
+                                                         "panel":  "24,7,9,188"
+                                                     }
+                               },
+                  "shell":  {
+                                "running":  true,
+                                "pid":  37944,
+                                "theme":  "liquid-glass",
+                                "accent":  "#FF378AC8"
+                            },
+                  "autostartShortcut":  true
+              },
+    "finishedAt":  "2026-12-16T00:28:26.1777565+03:00"
+}
